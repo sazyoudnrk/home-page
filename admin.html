@@ -54,7 +54,7 @@ details summary{cursor:pointer;color:var(--ac);font-weight:600}
 </style>
 </head>
 <body>
-<header><h1>⚡ 管理ページ</h1><a href="./" target="_blank" rel="noopener">サイトを開く</a></header>
+<header><h1>⚡ 管理ページ</h1><a href="./" target="_blank" rel="noopener">サイトを開く</a><button class="btn s hide" id="lockbtn">ロック</button></header>
 <nav id="tabs"></nav>
 <main id="main"></main>
 <div id="bar" class="hide"><div class="in">
@@ -422,35 +422,80 @@ VIEW.json = () => {
 };
 
 /* ---------- 接続設定 ---------- */
+/* ---------- パスワード（保存するトークンを暗号化） ---------- */
+const VAULT = 'admVault';
+const ub64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
+const b64u = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+async function pwKey(pw, salt){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:310000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+async function saveVault(cfg, pw){
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, await pwKey(pw, salt), new TextEncoder().encode(JSON.stringify(cfg)));
+  localStorage.setItem(VAULT, JSON.stringify({salt:ub64(salt), iv:ub64(iv), ct:ub64(ct)}));
+  localStorage.removeItem('admCfg'); sessionStorage.removeItem('admCfg');   // 旧版の平文保存は消す
+}
+async function openVault(pw){
+  const v = JSON.parse(localStorage.getItem(VAULT));
+  try { const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64u(v.iv)}, await pwKey(pw, b64u(v.salt)), b64u(v.ct)); return JSON.parse(new TextDecoder().decode(pt)); }
+  catch (_) { throw new Error('パスワードが違います'); }
+}
+const hasVault = () => !!localStorage.getItem(VAULT);
+
+/* ---------- ロック画面 ---------- */
+VIEW.lock = () => {
+  const pw = h('input',{type:'password', autocomplete:'current-password', placeholder:'パスワード'});
+  const go = async () => { try { S.cfg = await openVault(pw.value); S.pw = pw.value; S.tab = 'event'; await loadAll(); } catch (e) { if (!S.cfg) { pw.value = ''; pw.focus(); } S.data = null; render(); toast(e.message, false); } };
+  pw.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  setTimeout(() => pw.focus(), 50);
+  return [h('h2',{},'🔒 パスワードを入力'),
+    h('div',{class:'card'}, pw, h('div',{class:'row', style:'margin-top:8px'}, h('button',{class:'btn main', onclick:go},'開く'))),
+    h('details',{}, h('summary',{},'パスワードを忘れたとき'),
+      h('p',{class:'note'},'この端末に保存した接続設定を消して、トークンの入力からやり直します（GitHub 側のデータは消えません）。'),
+      h('button',{class:'btn s ng', onclick:()=>{ if (confirm('この端末の保存設定を消しますか？')) { localStorage.removeItem(VAULT); render(); } }},'保存設定を消す'))];
+};
+
+/* ---------- 接続設定 ---------- */
 VIEW.setup = () => {
-  const c = S.cfg || {...DEF, token:''};
+  const first = !S.cfg;
+  const old = (() => { try { return JSON.parse(localStorage.getItem('admCfg') || sessionStorage.getItem('admCfg')); } catch (_) { return null; } })();
+  const c = S.cfg || old || {...DEF, token:''};
   const tok = h('input',{type:'password', value:c.token||'', autocomplete:'off', placeholder:'github_pat_…'});
   const ow = h('input',{type:'text', value:c.owner}), rp = h('input',{type:'text', value:c.repo}), br = h('input',{type:'text', value:c.branch||'', placeholder:'空なら既定のブランチ'});
-  const keep = h('input',{type:'checkbox', checked: !!localStorage.getItem('admCfg') || !S.cfg});
-  return [h('h2',{},'GitHub に接続'),
+  const p1 = h('input',{type:'password', autocomplete:'new-password', placeholder: first ? '' : '変えないときは空のまま'}), p2 = h('input',{type:'password', autocomplete:'new-password'});
+  return [h('h2',{}, first ? '初期設定' : '接続設定'),
+    first ? h('p',{class:'note'},'トークンとパスワードを設定します。トークンはパスワードで暗号化してこの端末に保存され、次からはパスワードだけで開けます。') : null,
     h('div',{class:'card'},
       h('label',{class:'f'}, h('span',{},'アクセストークン'), tok),
       h('div',{class:'row'}, h('label',{class:'f'}, h('span',{},'オーナー'), ow), h('label',{class:'f'}, h('span',{},'リポジトリ'), rp), h('label',{class:'f'}, h('span',{},'ブランチ'), br)),
-      h('label',{class:'note'}, keep, ' この端末に保存する（共用の端末ではオフに）'),
+      h('div',{class:'row'}, h('label',{class:'f'}, h('span',{}, first ? 'パスワード' : '新しいパスワード'), p1), h('label',{class:'f'}, h('span',{},'パスワード（確認）'), p2)),
       h('div',{class:'row', style:'margin-top:8px'},
         h('button',{class:'btn main', onclick:async()=>{
-          S.cfg = { token:tok.value.trim(), owner:ow.value.trim(), repo:rp.value.trim(), branch:br.value.trim() };
-          const j = JSON.stringify({...S.cfg, branch:br.value.trim()});
-          if (keep.checked) localStorage.setItem('admCfg', j); else { localStorage.removeItem('admCfg'); sessionStorage.setItem('admCfg', j); }
-          try { await loadAll(); S.tab = 'event'; render(); toast('接続しました'); } catch (e) { S.data = null; render(); toast(e.message, false); }
-        }},'接続して読み込む'),
-        h('button',{class:'btn ng', onclick:()=>{ localStorage.removeItem('admCfg'); sessionStorage.removeItem('admCfg'); S.cfg = null; S.data = null; render(); toast('保存したトークンを消しました'); }},'トークンを消す'))),
+          const np = p1.value;
+          if (first && !np) return toast('パスワードを入れてください', false);
+          if (np && np.length < 6) return toast('パスワードは6文字以上にしてください', false);
+          if (np !== p2.value) return toast('確認用のパスワードが一致しません', false);
+          const cfg = { token:tok.value.trim(), owner:ow.value.trim(), repo:rp.value.trim(), branch:br.value.trim() };
+          if (!cfg.token) return toast('トークンを入れてください', false);
+          await saveVault(cfg, np || S.pw); S.pw = np || S.pw; S.cfg = cfg;
+          try { await loadAll(); S.tab = 'event'; render(); toast('保存して接続しました'); } catch (e) { S.data = null; render(); toast(e.message, false); }
+        }}, first ? '保存して接続' : '保存して読み込み直す'),
+        first ? null : h('button',{class:'btn ng', onclick:()=>{ if (!confirm('この端末に保存したトークンとパスワードを消しますか？')) return; localStorage.removeItem(VAULT); S.cfg = null; S.pw = null; S.data = null; render(); toast('保存設定を消しました'); }},'保存設定を消す'))),
     h('details',{open: !c.token}, h('summary',{},'トークンの作り方'),
       h('ol',{class:'note'},
         h('li',{},'GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token'),
         h('li',{},'Repository access：Only select repositories → home-page だけ選ぶ'),
         h('li',{},'Permissions → Repository permissions → Contents を「Read and write」'),
         h('li',{},'有効期限は短め（90日など）がおすすめ。作ったトークンをここに貼る')),
-      h('p',{class:'note'},'トークンはこのブラウザの中にだけ保存され、GitHub 以外には送られません。管理ページ自体は誰でも開けますが、トークンが無いと何もできません。'))];
+      h('p',{class:'note'},'トークンはパスワードで暗号化してこのブラウザの中にだけ保存され、GitHub 以外には送られません。パスワードは保存されません。'))];
 };
 
 /* ---------- 描画とコミット ---------- */
 function render(){
+  const locked = !S.cfg;
+  $('#tabs').classList.toggle('hide', locked); $('#lockbtn').classList.toggle('hide', locked);
+  if (locked) { $('#main').replaceChildren(...[(hasVault() ? VIEW.lock : VIEW.setup)()].flat()); return; }
   $('#tabs').replaceChildren(...TABS.map(([k,t]) => h('button',{class: k===S.tab?'on':'', onclick:()=>{ S.tab = k; render(); scrollTo(0,0); }}, t)));
   if (!S.data && S.tab !== 'setup') S.tab = 'setup';
   $('#main').replaceChildren(...[VIEW[S.tab]()].flat());
@@ -493,11 +538,11 @@ async function commit(){
 $('#commit').onclick = commit;
 addEventListener('beforeunload', e => { if (S.dirty.size || S.files.size) { e.preventDefault(); e.returnValue = ''; } });
 
-(async () => {
-  const saved = localStorage.getItem('admCfg') || sessionStorage.getItem('admCfg');
-  if (saved) { try { S.cfg = JSON.parse(saved); await loadAll(); return; } catch (e) { S.data = null; render(); toast(e.message, false); return; } }
-  render();
-})();
+$('#lockbtn').onclick = () => {
+  if ((S.dirty.size || S.files.size) && !confirm('コミットしていない変更があります。ロックすると消えますがよいですか？')) return;
+  S.dirty.clear(); S.files.clear(); location.reload();
+};
+render();
 </script>
 </body>
 </html>
