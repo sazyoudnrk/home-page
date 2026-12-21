@@ -462,7 +462,7 @@ VIEW.price = () => {
       const id = (prompt('新しい種類のID（半角英数字。例 chibi）')||'').trim(); if (!id) return;
       if (!/^[a-z0-9_-]+$/i.test(id) || types.some(x=>x.id===id)) return toast('IDが不正か、もう使われています', false);
       types.push({id, t:'', p:'', short:'', body:'', fix:'', flow:'', tpl:''}); mark(SD); render(); }},'＋ 種類を追加'),
-    listEditor(types, [{k:'t',t:'名前'},{k:'p',t:'金額',w:'0 0 120px'},{k:'short',t:'一言（一覧に出る）'},{k:'body',t:'内容',type:'textarea'},{k:'fix',t:'修正について（任意）',type:'textarea'},{k:'flow',t:'この種類の流れ（空なら共通・1行に1ステップ）',type:'textarea'},{k:'tpl',t:'この種類のテンプレート（空なら共通）',type:'textarea'},{k:'example',t:'記入例（任意）',type:'textarea',opt:true}], SD,
+    listEditor(types, [{k:'t',t:'名前'},{k:'p',t:'金額',w:'0 0 120px'},{k:'short',t:'一言（一覧に出る）'},{k:'body',t:'内容',type:'textarea'},{k:'fix',t:'修正について（任意）',type:'textarea'},{k:'flow',t:'この種類の流れ（空なら共通・1行に1ステップ）',type:'textarea'},{k:'tpl',t:'この種類のテンプレート（空なら共通）',type:'textarea'},{k:'example',t:'記入例（任意）',type:'textarea',opt:true},{k:'formats',t:'納品可能形式（任意・1行に1つ）',type:'textarea',opt:true}], SD,
       {img: x => h('p',{class:'note', style:'flex:1 1 100%;margin:0'}, `ID: ${x.id}　ページ: #price/${x.id}`)}),
     h('h3',{},'共通テンプレート'),
     h('div',{class:'card'}, fld(P,'tpl','テンプレートが空の種類で使われます',true)),

@@ -66,6 +66,7 @@ h3{font-size:17px;margin:20px 0 4px}
 .counter b{display:inline-block;margin:6px 4px;padding:4px 12px;background:#e8e8ec;color:#444;font:700 24px/1.2 "Courier New",monospace;letter-spacing:.14em;border:2px inset #c4c4cc;border-radius:3px}
 .pex{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 20px}.pex figure{margin:0}.pex img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block;cursor:zoom-in}.pex figcaption{font-size:12px;color:var(--sub);margin-top:4px;line-height:1.4}
 .pexh{font-size:15px;margin:22px 0 0}.ptpl.pexample{background:#fff;border-style:dashed;color:var(--sub)}
+.pfmt{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:10px 0 20px}.pfmt li{border:2px solid var(--line);border-radius:999px;padding:4px 14px;font-weight:700;font-size:14px}
 .pgate{background:#f3f8fc;border:2px solid #cfe3f2;border-radius:14px;padding:4px 16px 8px;margin:18px 0}.pgate h2{margin-top:14px}
 .psteps{counter-reset:st;list-style:none;padding:0;margin:10px 0 20px}.psteps li{counter-increment:st;position:relative;padding:10px 0 10px 44px;border-left:2px solid var(--line);margin-left:15px}.psteps li:last-child{border-left-color:transparent}
 .psteps li::before{content:counter(st);position:absolute;left:-16px;top:6px;width:30px;height:30px;border-radius:50%;background:var(--btn);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
@@ -710,6 +711,7 @@ const VIEWS = {
       <h1>${esc(T.t)}</h1><p class="pprice">${esc(T.p)}</p>${T.short?`<p class="lead">${esc(T.short)}</p>`:''}
       ${T.body ? `<h2>内容</h2>${para(T.body)}` : `<h2>内容</h2><p>詳細はご相談ください。</p>`}
       ${T.fix ? `<h2>修正について</h2>${para(T.fix)}` : ''}
+      ${T.formats ? `<h2>納品可能形式</h2><ul class="pfmt">${String(T.formats).split('\n').filter(x => x.trim()).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       <h2>流れ</h2>${steps(T.flow || String(P.flow||'').split('\n').filter(x => x.trim()).slice(1).join('\n'))}
       <h2>テンプレート</h2><p>以下を埋めてメールでお送りください。</p>
       <pre class="ptpl" id="ptpl">${esc(tpl)}</pre>
