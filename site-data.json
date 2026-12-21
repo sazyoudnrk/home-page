@@ -173,6 +173,11 @@
  "CRAFT": 13,
  "APPS": [
   [
+   "お絵かき掲示板",
+   "このサイト内にある掲示板",
+   "https://sazyoudnrk.github.io/home-page/#oekaki"
+  ],
+  [
    "クソ俳句同好会",
    "匿名でクソ俳句を詠もう！",
    "https://sazyoudnrk.github.io/shitty-haiku-club/"
