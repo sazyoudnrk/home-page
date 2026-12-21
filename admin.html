@@ -184,14 +184,35 @@ function nextNum(dir, prefix, min=0){
   return mx + 1;
 }
 /* path = 'gallery/art27'（拡張子なし）に画像を置く準備をする。既存ファイルがあれば中止 */
+/* 元画像の保存形式。auto: 透明なし→JPEG / 透明あり→PNG、png: PNG、orig: 元のまま */
+const IMG_MODES = [['auto','自動（JPEG・透明ありはPNG）'],['png','PNG'],['orig','元のまま（縮小・圧縮しない）']];
+const MAXSIDE = 1600, JPEGQ = .85;                                  // 今までの画像（長辺1600px・JPEG品質85相当）に合わせる
+S.imgMode = localStorage.getItem('admImgMode') || 'auto';
+function imgModeRow(){
+  const sel = h('select',{style:'width:auto'}, IMG_MODES.map(([v,t]) => h('option',{value:v, selected:v===S.imgMode}, t)));
+  sel.onchange = () => { S.imgMode = sel.value; localStorage.setItem('admImgMode', sel.value); };
+  return h('div',{class:'row note', style:'margin:0 0 4px'}, '追加する画像：', sel, `長辺${MAXSIDE}pxまで`);
+}
+function hasAlpha(cv){
+  const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+  for (let i = 3; i < d.length; i += 4) if (d[i] < 255) return true;
+  return false;
+}
 async function stageImage(path, file){
   if (existsImg(path)) throw new Error(`images/${path} はもう存在します（上書きしません）`);
   let blob = file, ext = (/\.(\w+)$/.exec(file.name)||[])[1]?.toLowerCase() || '';
   if (ext === 'jpeg') ext = 'jpg';
   const im = await loadImg(file);
-  if (!['jpg','png','webp'].includes(ext)) {                       // HEIC など → JPEG に変換
-    const cv = h('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; cv.getContext('2d').drawImage(im,0,0);
-    blob = await canvasBlob(cv, 'image/jpeg', .92); ext = 'jpg';
+  const known = ['jpg','png','webp'].includes(ext);
+  if (S.imgMode !== 'orig' || !known) {                             // 縮小して JPEG / PNG に（HEIC などは「元のまま」でも JPEG に）
+    const r = S.imgMode === 'orig' ? 1 : Math.min(1, MAXSIDE / Math.max(im.naturalWidth, im.naturalHeight));
+    const cv = h('canvas'); cv.width = Math.max(1, Math.round(im.naturalWidth*r)); cv.height = Math.max(1, Math.round(im.naturalHeight*r));
+    const cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(im, 0, 0, cv.width, cv.height);
+    const png = S.imgMode === 'png' || (S.imgMode === 'auto' && hasAlpha(cv));
+    const out = png ? await canvasBlob(cv, 'image/png') : await canvasBlob(cv, 'image/jpeg', S.imgMode === 'orig' ? .92 : JPEGQ);
+    const outExt = png ? 'png' : 'jpg';
+    if (r === 1 && known && ext === outExt && file.size <= out.size) { /* 縮小不要で元の方が軽ければ元のまま */ }
+    else { blob = out; ext = outExt; }
   }
   const k = Math.min(1, 640/im.naturalWidth, 1000/im.naturalHeight);   // make-thumbs.py と同じ大きさ
   const cv = h('canvas'); cv.width = Math.max(1, Math.round(im.naturalWidth*k)); cv.height = Math.max(1, Math.round(im.naturalHeight*k));
@@ -202,7 +223,7 @@ async function stageImage(path, file){
     x2.fillStyle = '#fff'; x2.fillRect(0,0,c2.width,c2.height); x2.drawImage(cv,0,0); tb = await canvasBlob(c2, 'image/jpeg', .85);
   }
   const d = imgPath(path), n = imgName(path);
-  S.files.set(`images/${path}.${ext}`, { b64: await toB64(blob), url: URL.createObjectURL(blob), size: blob.size });
+  S.files.set(`images/${path}.${ext}`, { b64: await toB64(blob), url: URL.createObjectURL(blob), size: blob.size, orig: file.size });
   S.files.set(`images/${d}/t/${n}.webp`, { b64: await toB64(tb), url: URL.createObjectURL(tb), size: tb.size, thumb:true });
   S.full[path] = ext; mark(TEXT_FILES.full);
   return path;
@@ -585,12 +606,13 @@ function render(){
   if (locked) { $('#main').replaceChildren(...[(hasVault() ? VIEW.lock : VIEW.setup)()].flat()); return; }
   $('#tabs').replaceChildren(...TABS.map(([k,t]) => h('button',{class: k===S.tab?'on':'', onclick:()=>{ S.tab = k; render(); scrollTo(0,0); }}, t)));
   if (!S.data && S.tab !== 'setup') S.tab = 'setup';
-  $('#main').replaceChildren(...[VIEW[S.tab]()].flat());
+  $('#main').replaceChildren(...(['event','char','comic','gallery'].includes(S.tab) ? [imgModeRow()] : []), ...[VIEW[S.tab]()].flat());
 }
 function bar(){
   const n = S.dirty.size + [...S.files.values()].filter(f=>!f.thumb).length;
   $('#bar').classList.toggle('hide', !n);
-  const imgs = [...S.files.entries()].filter(([,f])=>!f.thumb).map(([p])=>p.replace(/^images\//,''));
+  const kb = n => n >= 1e6 ? (n/1e6).toFixed(1)+'MB' : Math.round(n/1e3)+'KB';
+  const imgs = [...S.files.entries()].filter(([,f])=>!f.thumb).map(([p,f])=>p.replace(/^images\//,'') + ` ${kb(f.orig)}→${kb(f.size)}`);
   $('#barst').textContent = `未コミット：${[...S.dirty].map(k=>k===PK?'プロフィール(site.js)':k).join('・')}${imgs.length ? ` ／ 画像 ${imgs.length} 枚（${imgs.join(', ')}）` : ''}`;
 }
 function serialize(path){
