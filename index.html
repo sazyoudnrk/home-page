@@ -69,6 +69,7 @@ h3{font-size:17px;margin:20px 0 4px}
 .pexh{font-size:15px;margin:22px 0 0}.ptpl.pexample{background:#fff;border-style:dashed;color:var(--sub)}
 .pfmt{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:10px 0 20px}.pfmt li{border:2px solid var(--line);border-radius:999px;padding:4px 14px;font-weight:700;font-size:14px}
 .psub{width:100%;border-collapse:collapse;margin:6px 0 14px}.psub th,.psub td{padding:10px 6px;border-bottom:1px solid var(--line)}.psub th{text-align:left}.psub td{text-align:right;font-weight:700;white-space:nowrap}
+.pdiff{list-style:none;padding:12px 16px;margin:10px 0 20px;background:#f3f8fc;border:2px solid #cfe3f2;border-radius:14px}.pdiff li{padding:6px 0 6px 26px;position:relative;font-weight:700}.pdiff li::before{content:"✓";position:absolute;left:2px;color:var(--link);font-weight:700}
 .pgate{background:#f3f8fc;border:2px solid #cfe3f2;border-radius:14px;padding:4px 16px 8px;margin:18px 0}.pgate h2{margin-top:14px}
 .psteps{counter-reset:st;list-style:none;padding:0;margin:10px 0 20px}.psteps li{counter-increment:st;position:relative;padding:10px 0 10px 44px;border-left:2px solid var(--line);margin-left:15px}.psteps li:last-child{border-left-color:transparent}
 .psteps li::before{content:counter(st);position:absolute;left:-16px;top:6px;width:30px;height:30px;border-radius:50%;background:var(--btn);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
@@ -714,6 +715,7 @@ const VIEWS = {
       ${(T.imgs||[]).length ? `<h2>作例</h2><div class="pex natural zoom" style="grid-template-columns:repeat(${Math.min(3, T.imgs.length)},1fr)">${T.imgs.map(m => `<figure>${IMG('price', m.img, esc(m.c||''))}${m.c?`<figcaption>${esc(m.c)}</figcaption>`:''}</figure>`).join('')}</div>` : ''}
       ${T.menu ? `<table class="psub">${String(T.menu).split('\n').filter(x => x.trim()).map(x => { const [n, v] = x.split('|').map(y => y.trim()); return `<tr><th>${esc(n||'')}</th><td>${esc(v||'')}</td></tr>`; }).join('')}</table>` : ''}
       ${T.body ? `<h2>内容</h2>${para(T.body)}` : `<h2>内容</h2><p>詳細はご相談ください。</p>`}
+      ${T.diff ? `<h2>skebとの違い</h2><ul class="pdiff">${String(T.diff).split('\n').filter(x => x.trim()).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       ${T.fix ? `<h2>修正について</h2>${para(T.fix)}` : ''}
       ${T.formats ? `<h2>納品可能形式</h2><ul class="pfmt">${String(T.formats).split('\n').filter(x => x.trim()).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       <h2>流れ</h2>${steps(T.flow || String(P.flow||'').split('\n').filter(x => x.trim()).slice(1).join('\n'))}
