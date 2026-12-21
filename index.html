@@ -196,7 +196,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--link);outline-offse
 /* ============ データ（ここだけ編集すれば更新できます） ============ */
 const IMGV = '20261029b';                     // 画像を差し替えたらこの値を変える（ブラウザのキャッシュ対策）
 const EXTS = ['jpg','png','webp'];           // 画像の拡張子を順に試す
-const PAGES = [['home','HOME'],['download','DOWNLOAD'],['character','CHARACTER'],['gallery','GALLERY'],['oekaki','OEKAKI'],['event','EVENT'],['about','ABOUT'],['price','PRICE'],['contact','CONTACT・LINK']];
+const PAGES = [['home','HOME'],['download','DOWNLOAD'],['character','CHARACTER'],['gallery','GALLERY'],['oekaki','OEKAKI'],['price','PRICE'],['about','ABOUT'],['contact','CONTACT・LINK']];   // EVENT はメニューから外し、ABOUT の一番下からリンク
 
 /* 中身のデータ（更新記録・イベント・ギャラリー・漫画など）は site-data.json にあります。
    admin.html（管理ページ）から編集・コミットできます。手で site-data.json を直してもOK */
@@ -719,7 +719,7 @@ function route(to) {
   $('#main').innerHTML = VIEWS[key]();
   $('#nav').innerHTML = PAGES.map(([k,t])=>`<a href="#${k}" class="${k===key?'on':''}">${t}</a>`).join('');
   $('#nav').classList.remove('open'); $('#menu').setAttribute('aria-expanded','false');
-  document.title = (key==='home'?'':(PAGES.find(p=>p[0]===key)||[0,key==='terms'?'利用規約':key==='world'?'世界観説明':'受賞歴'])[1]+' | ')+'砂上拠点電力発電所';
+  document.title = (key==='home'?'':(PAGES.find(p=>p[0]===key)||[0,key==='terms'?'利用規約':key==='world'?'世界観説明':key==='event'?'EVENT':'受賞歴'])[1]+' | ')+'砂上拠点電力発電所';
   if (document.querySelector('.twitter-tweet, .twitter-timeline')) { if (window.twttr && twttr.widgets) twttr.widgets.load($('#main')); else if (!document.getElementById('twjs')) { const sc = document.createElement('script'); sc.id = 'twjs'; sc.async = true; sc.src = 'https://platform.twitter.com/widgets.js'; document.head.appendChild(sc); } }
   if (key === 'home') counter();
   if (key === 'oekaki') okInitPage();
