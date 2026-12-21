@@ -64,12 +64,13 @@ h3{font-size:17px;margin:20px 0 4px}
 .vidx a{overflow-wrap:anywhere}.vidx{min-width:0}.vidx .twitter-tweet{margin:0!important}
 .counter{margin:14px 0 6px;text-align:left;font-size:13px;color:var(--sub)}
 .counter b{display:inline-block;margin:6px 4px;padding:4px 12px;background:#e8e8ec;color:#444;font:700 24px/1.2 "Courier New",monospace;letter-spacing:.14em;border:2px inset #c4c4cc;border-radius:3px}
-.plist{margin:8px 0 20px;border-top:1px solid var(--line)}.pi{border-bottom:1px solid var(--line)}
-.pi summary,.pi .ps{display:flex;align-items:baseline;gap:10px;padding:14px 8px;list-style:none}.pi summary{cursor:pointer}.pi summary::-webkit-details-marker{display:none}
-.pi .pt{flex:1;font-weight:700}.pi .pt small{display:block;font-weight:400;font-size:13px;color:var(--sub);margin-top:3px}.pi .pp{white-space:nowrap;font-weight:700;font-size:18px}
-.pi summary::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:translateY(-3px) rotate(45deg);transition:transform .2s;align-self:center}.pi[open] summary::after{transform:translateY(2px) rotate(-135deg)}
-.pi .ps::after{content:"";flex:none;width:8px}
-.pmore{white-space:pre-wrap;font-size:14px;line-height:1.8;padding:2px 8px 16px;color:var(--ink);word-break:break-all}
+.pgate{background:#f3f8fc;border:2px solid #cfe3f2;border-radius:14px;padding:4px 16px 8px;margin:18px 0}.pgate h2{margin-top:14px}
+.psteps{counter-reset:st;list-style:none;padding:0;margin:10px 0 20px}.psteps li{counter-increment:st;position:relative;padding:10px 0 10px 44px;border-left:2px solid var(--line);margin-left:15px}.psteps li:last-child{border-left-color:transparent}
+.psteps li::before{content:counter(st);position:absolute;left:-16px;top:6px;width:30px;height:30px;border-radius:50%;background:var(--btn);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+.pcards{display:grid;grid-template-columns:1fr;gap:10px;margin:10px 0 20px}@media(min-width:620px){.pcards{grid-template-columns:1fr 1fr}}
+.pcard{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:14px 16px;border:2px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;position:relative}.pcard:hover{border-color:var(--btn)}
+.pcard .pt{font-weight:700}.pcard .pp{font-weight:700;white-space:nowrap}.pcard small{grid-column:1/-1;color:var(--sub);font-size:13px}
+.pprice{font-size:24px;font-weight:700;margin:4px 0}.note-s{font-size:12px;color:var(--sub);text-align:center}
 .pbtns{display:flex;flex-direction:column;align-items:center;gap:10px;margin:16px 0}.pbtns .btn{width:100%;max-width:340px;text-align:center}
 .ptpl{white-space:pre-wrap;background:#f6f6f4;border:1px solid var(--line);border-radius:10px;padding:14px 16px;font:14px/1.8 inherit;font-family:inherit;margin:12px 0 0}
 .ptable{width:100%;border-collapse:collapse;margin:8px 0 20px}.ptable th,.ptable td{padding:14px 8px;border-bottom:1px solid var(--line);vertical-align:top}.ptable th{text-align:left;font-weight:700}.ptable th small{display:block;font-weight:400;font-size:13px;color:var(--sub);margin-top:3px}.ptable td{text-align:right;white-space:nowrap;font-weight:700;font-size:18px}
@@ -694,20 +695,36 @@ const VIEWS = {
     <h2>自己紹介</h2>
     ${ABOUT.intro.map(t=>`<p>${t}</p>`).join('')}
     <p style="text-align:center;margin:28px 0 4px">${A('イベント参加予定・参加記録','#event','btn')}</p>`,
-  price: () => { const P = PRICE || {items:[], notes:[]};
-    const para = t => String(t||'').split('\n').filter(x => x.trim()).map(x => `<p>${esc(x)}</p>`).join('');
+  price: () => { const P = PRICE || {};
+    const para = t => String(t||'').split('\n').filter(x => x.trim()).map(x => `<p>${link(x)}</p>`).join('');
+    const link = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+    const steps = t => { const L = String(t||'').split('\n').filter(x => x.trim()); return L.length ? `<ol class="psteps">${L.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''; };
+    const types = P.types || [], T = types.find(x => x.id === SUB);
     const mail = CONTACT.mail[2].replace('●','@');
-    const link = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);   // 詳細文中のURLはリンクに
-    const head1 = x => `<span class="pt">${esc(x.t)}${x.d?`<small>${esc(x.d)}</small>`:''}</span><span class="pp">${esc(x.p||'')}</span>`;
-    const table = `<div class="plist">${(P.items||[]).map(x => x.more ? `<details class="pi"><summary>${head1(x)}</summary><div class="pmore">${link(x.more)}</div></details>` : `<div class="pi"><div class="ps">${head1(x)}</div></div>`).join('')}</div>`;
-    const btns = L => L && L.length ? `<div class="pbtns">${L.map(b => b.u === 'mail' ? `<a class="btn" href="#" id="mailbtn">${esc(b.t)}</a>` : /^scroll:/.test(b.u) ? `<a class="btn" href="#" data-scrollto="${esc(b.u.slice(7))}">${esc(b.t)}</a>` : A(esc(b.t), b.u, 'btn')).join('')}</div>` : '';
-    const tpl = t => t ? `<pre class="ptpl" id="ptpl">${esc(t)}</pre><p style="text-align:center;margin:6px 0 0"><button type="button" class="btn sub" data-copytpl style="font-family:inherit;cursor:pointer">テンプレートをコピー</button></p>` : '';
-    const notes = P.notes || [], hasTable = notes.some(n => n.prices);
-    return `${head('PRICE', esc(P.lead||''))}${hasTable ? '' : table}
-    ${notes.map(n => `${n.h?`<h2>${esc(n.h)}</h2>`:''}${para(n.p)}${btns(n.btns)}${n.prices?table:''}${tpl(n.tpl)}`).join('')}
-    <h2>ご依頼・お問い合わせ</h2>
-    <div class="crow"><a class="btn" href="#" id="mailbtn">${CONTACT.mail[0]}</a><p>${CONTACT.mail[1]}<br><strong>${CONTACT.mail[2]}</strong><br>${A('依頼実績はこちら','#gallery/work')}</p></div>
-    <div class="crow">${A('skeb','https://skeb.jp/@sazyou_dnrk','btn')}<p>有償でデジタルイラストのリクエストを受け付けています。</p></div>`; },
+    if (T) {                                                    // 種類ごとのページ
+      const tpl = T.tpl || P.tpl || '';
+      const mailto = `mailto:${mail}?subject=${encodeURIComponent('【イラストご依頼】' + T.t)}&body=${encodeURIComponent(tpl + '\n')}`;
+      return `<p>${A('← 料金表へ戻る','#price','btn-back')}</p>
+      <h1>${esc(T.t)}</h1><p class="pprice">${esc(T.p)}</p>${T.short?`<p class="lead">${esc(T.short)}</p>`:''}
+      ${T.body ? `<h2>内容</h2>${para(T.body)}` : `<h2>内容</h2><p>詳細はご相談ください。</p>`}
+      ${T.fix ? `<h2>修正について</h2>${para(T.fix)}` : ''}
+      <h2>流れ</h2>${steps(T.flow || String(P.flow||'').split('\n').filter(x => x.trim()).slice(1).join('\n'))}
+      <h2>テンプレート</h2><p>以下を埋めてメールでお送りください。</p>
+      <pre class="ptpl" id="ptpl">${esc(tpl)}</pre>
+      <div class="pbtns"><a class="btn" href="${mailto}">この内容でメールを作る</a><button type="button" class="btn sub" data-copytpl style="font-family:inherit;cursor:pointer">テンプレートをコピー</button></div>
+      <p class="note-s">メールが開かない場合はテンプレートをコピーして ${esc(CONTACT.mail[2])}（●を@に）へお送りください。</p>
+      <p style="margin-top:28px">${A('← 料金表へ戻る','#price','btn-back')}</p>`;
+    }
+    const sk = P.skeb || {}, dr = P.direct || {};
+    return `${head('PRICE')}${para(P.intro)}
+    <div class="pgate"><h2>${esc(sk.h||'')}</h2>${para(sk.p)}<div class="pbtns">${A(esc(sk.btn||'skeb'), sk.u||'#', 'btn')}</div></div>
+    <h2>${esc(dr.h||'')}</h2>${para(dr.p)}
+    <h2>ご依頼の流れ</h2>${steps(P.flow)}
+    <h2>ご依頼の種類</h2><p class="lead">気になるものを押すと、詳しい内容とテンプレートが見られます。</p>
+    <div class="pcards">${types.map(x => `<a class="pcard" href="#price/${x.id}"><span class="pt">${esc(x.t)}</span><span class="pp">${esc(x.p)}</span>${x.short?`<small>${esc(x.short)}</small>`:''}</a>`).join('')}</div>
+    ${(P.notes||[]).map(n => `${n.h?`<h2>${esc(n.h)}</h2>`:''}${para(n.p)}`).join('')}
+    <h2>お問い合わせ</h2>
+    <div class="crow"><a class="btn" href="#" id="mailbtn">${CONTACT.mail[0]}</a><p>${CONTACT.mail[1]}<br><strong>${CONTACT.mail[2]}</strong><br>${A('依頼実績はこちら','#gallery/work')}</p></div>`; },
   contact: () => {
     const G = Object.fromEntries(CONTACT.groups.map((g,i)=>[['shop','works','sns','other'][i],g]));
     const T = ['works','sns','other'];

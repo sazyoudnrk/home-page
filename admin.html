@@ -443,20 +443,32 @@ VIEW.log = () => {
 
 /* ---------- 料金表 ---------- */
 VIEW.price = () => {
-  const SD = TEXT_FILES.site, P = S.data.PRICE || (S.data.PRICE = {lead:'', items:[], notes:[]});
-  const lead = h('input',{type:'text', value:P.lead||''}); lead.oninput = () => { P.lead = lead.value; mark(SD); };
+  const SD = TEXT_FILES.site, P = S.data.PRICE;
+  const fld = (obj, k, label, ta) => { const x = ta ? h('textarea',{value:obj[k]||''}) : h('input',{type:'text', value:obj[k]||''}); x.addEventListener('input',()=>{ obj[k] = x.value; mark(SD); }); return h('label',{class:'f'}, h('span',{},label), x); };
+  P.skeb = P.skeb || {}; P.direct = P.direct || {}; P.types = P.types || []; P.notes = P.notes || [];
+  const types = P.types;
   return [h('h2',{},'料金表（ホームページの PRICE）'),
-    h('label',{class:'f'}, h('span',{},'ページ上部の一言'), lead),
-    h('h3',{},'料金'),
-    h('button',{class:'btn s main', onclick:()=>{ P.items.push({t:'', p:'', d:''}); mark(SD); render(); }},'＋ 項目を追加'),
-    listEditor(P.items, [{k:'t',t:'項目'},{k:'p',t:'金額',w:'0 0 120px'},{k:'d',t:'補足（任意）',opt:true},{k:'more',t:'詳細（押すと開く。空なら開かない項目）',type:'textarea',opt:true}], SD),
-    h('h3',{},'説明'),
-    h('p',{class:'note'},'見出しと本文のセット。本文は改行がそのまま段落になります。「ここに料金表を出す」にチェックした説明の位置に料金表が入ります（どれにも無ければページの一番上）。'),
-    h('button',{class:'btn s main', onclick:()=>{ P.notes.push({h:'', p:''}); mark(SD); render(); }},'＋ 説明を追加'),
-    listEditor(P.notes, [{k:'h',t:'見出し'},{k:'p',t:'本文',type:'textarea'},{k:'tpl',t:'コピーできるテンプレート（任意）',type:'textarea',opt:true},{k:'prices',t:'ここに料金表を出す',type:'checkbox'}], SD, {img: n => {
-      const ta = h('textarea',{value:(n.btns||[]).map(b => b.t + ' | ' + b.u).join('\n'), style:'min-height:60px'});
-      ta.oninput = () => { const L = ta.value.split('\n').map(x => x.split('|').map(y => y.trim())).filter(x => x[0] && x[1]).map(([t,u]) => ({t, u})); if (L.length) n.btns = L; else delete n.btns; mark(SD); };
-      return h('label',{class:'f', style:'flex:1 1 100%'}, h('span',{},'ボタン（1行に「文字 | URL」。URLを mail にするとメール、scroll:見出し にするとその見出しへ移動）'), ta); }})];
+    h('p',{class:'note'},'トップ（流れと種類の一覧）→ 種類ごとのページ、の2段構成です。本文は改行で段落・URLは自動でリンクになります。'),
+    h('div',{class:'card'}, fld(P,'intro','はじめに',true)),
+    h('h3',{},'skeb への案内（一番最初に出る枠）'),
+    h('div',{class:'card'}, fld(P.skeb,'h','見出し'), fld(P.skeb,'p','本文',true), h('div',{class:'row'}, fld(P.skeb,'btn','ボタンの文字'), fld(P.skeb,'u','URL'))),
+    h('h3',{},'直接のご依頼'),
+    h('div',{class:'card'}, fld(P.direct,'h','見出し'), fld(P.direct,'p','本文',true)),
+    h('h3',{},'ご依頼の流れ（共通）'),
+    h('div',{class:'card'}, fld(P,'flow','1行に1ステップ',true)),
+    h('h3',{},'ご依頼の種類'),
+    h('p',{class:'note'},'ID は種類ページのURL（#price/ID）になります。流れ・テンプレートを空にすると共通のものが使われます（共通の流れの1つ目「種類を選ぶ」は種類ページでは省かれます）。'),
+    h('button',{class:'btn s main', onclick:()=>{
+      const id = (prompt('新しい種類のID（半角英数字。例 chibi）')||'').trim(); if (!id) return;
+      if (!/^[a-z0-9_-]+$/i.test(id) || types.some(x=>x.id===id)) return toast('IDが不正か、もう使われています', false);
+      types.push({id, t:'', p:'', short:'', body:'', fix:'', flow:'', tpl:''}); mark(SD); render(); }},'＋ 種類を追加'),
+    listEditor(types, [{k:'t',t:'名前'},{k:'p',t:'金額',w:'0 0 120px'},{k:'short',t:'一言（一覧に出る）'},{k:'body',t:'内容',type:'textarea'},{k:'fix',t:'修正について（任意）',type:'textarea'},{k:'flow',t:'この種類の流れ（空なら共通・1行に1ステップ）',type:'textarea'},{k:'tpl',t:'この種類のテンプレート（空なら共通）',type:'textarea'}], SD,
+      {img: x => h('p',{class:'note', style:'flex:1 1 100%;margin:0'}, `ID: ${x.id}　ページ: #price/${x.id}`)}),
+    h('h3',{},'共通テンプレート'),
+    h('div',{class:'card'}, fld(P,'tpl','テンプレートが空の種類で使われます',true)),
+    h('h3',{},'共通のご案内（トップの下の方）'),
+    h('button',{class:'btn s main', onclick:()=>{ P.notes.push({h:'', p:''}); mark(SD); render(); }},'＋ 追加'),
+    listEditor(P.notes, [{k:'h',t:'見出し'},{k:'p',t:'本文',type:'textarea'}], SD)];
 };
 
 /* ---------- プロフィールサイト ---------- */
