@@ -684,7 +684,8 @@ const VIEWS = {
   about: () => `
     ${head('ABOUT')}<dl class="facts">${ABOUT.facts.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
     <h2>自己紹介</h2>
-    ${ABOUT.intro.map(t=>`<p>${t}</p>`).join('')}`,
+    ${ABOUT.intro.map(t=>`<p>${t}</p>`).join('')}
+    <p style="text-align:center;margin:28px 0 4px">${A('イベント参加予定・参加記録','#event','btn')}</p>`,
   price: () => { const P = PRICE || {items:[], notes:[]};
     const para = t => String(t||'').split('\n').map(x => `<p>${esc(x)}</p>`).join('');
     return `${head('PRICE', esc(P.lead||''))}
