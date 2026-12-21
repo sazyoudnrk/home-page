@@ -64,7 +64,8 @@ h3{font-size:17px;margin:20px 0 4px}
 .vidx a{overflow-wrap:anywhere}.vidx{min-width:0}.vidx .twitter-tweet{margin:0!important}
 .counter{margin:14px 0 6px;text-align:left;font-size:13px;color:var(--sub)}
 .counter b{display:inline-block;margin:6px 4px;padding:4px 12px;background:#e8e8ec;color:#444;font:700 24px/1.2 "Courier New",monospace;letter-spacing:.14em;border:2px inset #c4c4cc;border-radius:3px}
-.pex{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 20px}.pex figure{margin:0}.pex img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block;cursor:zoom-in}.pex figcaption{font-size:12px;color:var(--sub);margin-top:4px;line-height:1.4}
+.pex{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 20px}.pex figure{margin:0}.pex img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block;cursor:zoom-in}.pex.natural img{aspect-ratio:auto;object-fit:contain}.pex.natural{align-items:start}
+.pex figcaption{font-size:12px;color:var(--sub);margin-top:4px;line-height:1.4}
 .pexh{font-size:15px;margin:22px 0 0}.ptpl.pexample{background:#fff;border-style:dashed;color:var(--sub)}
 .pfmt{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:10px 0 20px}.pfmt li{border:2px solid var(--line);border-radius:999px;padding:4px 14px;font-weight:700;font-size:14px}
 .psub{width:100%;border-collapse:collapse;margin:6px 0 14px}.psub th,.psub td{padding:10px 6px;border-bottom:1px solid var(--line)}.psub th{text-align:left}.psub td{text-align:right;font-weight:700;white-space:nowrap}
@@ -710,6 +711,7 @@ const VIEWS = {
       const mailto = `mailto:${mail}?subject=${encodeURIComponent('【イラストご依頼】' + T.t)}&body=${encodeURIComponent(tpl + '\n')}`;
       return `<p>${A('← 料金表へ戻る','#price','btn-back')}</p>
       <h1>${esc(T.t)}</h1><p class="pprice">${esc(T.p)}</p>${T.short?`<p class="lead">${esc(T.short)}</p>`:''}
+      ${(T.imgs||[]).length ? `<h2>作例</h2><div class="pex natural zoom">${T.imgs.map(m => `<figure>${IMG('price', m.img, esc(m.c||''))}${m.c?`<figcaption>${esc(m.c)}</figcaption>`:''}</figure>`).join('')}</div>` : ''}
       ${T.menu ? `<table class="psub">${String(T.menu).split('\n').filter(x => x.trim()).map(x => { const [n, v] = x.split('|').map(y => y.trim()); return `<tr><th>${esc(n||'')}</th><td>${esc(v||'')}</td></tr>`; }).join('')}</table>` : ''}
       ${T.body ? `<h2>内容</h2>${para(T.body)}` : `<h2>内容</h2><p>詳細はご相談ください。</p>`}
       ${T.fix ? `<h2>修正について</h2>${para(T.fix)}` : ''}
