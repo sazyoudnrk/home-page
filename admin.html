@@ -451,9 +451,12 @@ VIEW.price = () => {
     h('button',{class:'btn s main', onclick:()=>{ P.items.push({t:'', p:'', d:''}); mark(SD); render(); }},'＋ 項目を追加'),
     listEditor(P.items, [{k:'t',t:'項目'},{k:'p',t:'金額',w:'0 0 120px'},{k:'d',t:'補足（任意）'}], SD),
     h('h3',{},'説明'),
-    h('p',{class:'note'},'見出しと本文のセット。本文は改行がそのまま段落になります。'),
+    h('p',{class:'note'},'見出しと本文のセット。本文は改行がそのまま段落になります。「ここに料金表を出す」にチェックした説明の位置に料金表が入ります（どれにも無ければページの一番上）。'),
     h('button',{class:'btn s main', onclick:()=>{ P.notes.push({h:'', p:''}); mark(SD); render(); }},'＋ 説明を追加'),
-    listEditor(P.notes, [{k:'h',t:'見出し'},{k:'p',t:'本文',type:'textarea'}], SD)];
+    listEditor(P.notes, [{k:'h',t:'見出し'},{k:'p',t:'本文',type:'textarea'},{k:'tpl',t:'コピーできるテンプレート（任意）',type:'textarea',opt:true},{k:'prices',t:'ここに料金表を出す',type:'checkbox'}], SD, {img: n => {
+      const ta = h('textarea',{value:(n.btns||[]).map(b => b.t + ' | ' + b.u).join('\n'), style:'min-height:60px'});
+      ta.oninput = () => { const L = ta.value.split('\n').map(x => x.split('|').map(y => y.trim())).filter(x => x[0] && x[1]).map(([t,u]) => ({t, u})); if (L.length) n.btns = L; else delete n.btns; mark(SD); };
+      return h('label',{class:'f', style:'flex:1 1 100%'}, h('span',{},'ボタン（1行に「文字 | URL」。URLを mail にするとメールが開く）'), ta); }})];
 };
 
 /* ---------- プロフィールサイト ---------- */
