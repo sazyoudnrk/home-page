@@ -199,43 +199,11 @@ const IMGV = '20261029b';                     // 画像を差し替えたらこ�
 const EXTS = ['jpg','png','webp'];           // 画像の拡張子を順に試す
 const PAGES = [['home','HOME'],['download','DOWNLOAD'],['character','CHARACTER'],['gallery','GALLERY'],['oekaki','OEKAKI'],['event','EVENT'],['about','ABOUT'],['contact','CONTACT・LINK']];
 
-const HOME = {
-  top: ['top1','top2','top3'],               // images/top/top1.(jpg|png|webp)
-  about: '砂上電力の大体のコンテンツが載っているwebサイト',
-  links: [
-    ['ギャラリー','#gallery'],['キャラクター','#character'],
-    ['skeb','https://skeb.jp/@sazyou_dnrk'],
-    ['クソ俳句同好会に入ろう','https://x.com/i/communities/1595752674171162625/about'],
-    ['BOOTH','https://sazyoudenryoku.booth.pm/'],
-    ['プロフィールサイト','https://sazyoudnrk.github.io/profile/']
-  ],
-  log: [
-    ['26/10/28','お絵描き機能の追加'],
-    ['26/10/25','デルカ、フィラネイユの追加'],
-    ['26/10/24','サイトの造りを変更しました。旧サイトは<a href="https://nanashie.wixsite.com/sazyou" target="_blank" rel="noopener">こちら</a>。<br>あと、次のコミティアに当選しました！<br>カウンターの追加、世界観の追加、ギャラリーの構造見直し、リンクの整理、aboutの更新'],
-    ['25/05/03','URLの見直し、スマホ版のレイアウト崩れ、リンク切れの解消。テストしきれてないので不備があるかも。気が付いたらマシュマロへ。直します。'],
-    ['25/04/30','久々に更新。すべてのページを更新、追加、削除。サイトの画像容量の関係で古い絵と漫画を削除。pixivにまとめ直すことを検討中。新しい創作キャラのページ追加。contactページ更新。'],
-    ['23/01/21','noteを作りました'],
-    ['22/12/19','work 追加'],
-    ['22/10/28','少々更新。サイトの細かな修正だけ'],
-    ['22/09/29','UTAUのDL先を記載し忘れていました。MYCOEIROINKも作ったので砂上天獄で配布します。'],
-    ['22/09/28','ギャラリーのコンテンツ差し替え。主に動画など'],
-    ['22/08/23','細かな修正。世界観の追記。キャラクターページの画像の削除'],
-    ['22/08/21','TRPGをやらせていただいて嬉しかったので探索者のページを作りました。'],
-    ['22/05/05','イベント参加記録とCONTACTページを更新。suzuriのリンク追加。BLOG→ABOUTに変更し整理。'],
-    ['22/03/28','サンクラに音楽を投げました'],
-    ['21/12/12','コミティア出ます']
-    /* TODO: 21/11/30 以前の更新記録は続けてここへ */
-  ]
-};
-
-const DOWNLOADS = [
-  {img:'dl-mmd',t:'MMDモデル',d:'踊る3D　pmx形式',l:[['リンク','https://drive.google.com/drive/folders/1cbzTjooetluhdnm_QOA1q_7p0aAVKPtE?usp=sharing'],['プレビュー（YouTube）','https://www.youtube.com/watch?v=lU8e8-WyCCc']]},
-  {img:'dl-vroid',t:'VRoid',d:'幅広く利用可能　vrm形式',l:[['リンク＆プレビュー','https://hub.vroid.com/users/26307709']]},
-  {img:'dl-mc',t:'マイクラスキン',d:'創作キャラのマイクラスキン',l:[['リンク','https://drive.google.com/drive/folders/1mTeCl1b0tELd1-9j_5r5RUzwezheWhUC?usp=sharing']]},
-  {img:'dl-karaoke',t:'カラオケ音源',d:'誰か歌ってくれるかと思って',l:[['リンク','https://drive.google.com/drive/folders/11OCcpkoJ5etcGZjEz3keEBk05l1Hi6TF?usp=sharing']]},
-  {img:'dl-utau',t:'UTAU　MYCOE',d:'歌うし喋るよ　サイト内を一読してください',l:[['砂上天獄','https://nanashie.wixsite.com/sazyouutau']]}
-];
+/* 中身のデータ（更新記録・イベント・ギャラリー・漫画など）は site-data.json にあります。
+   admin.html（管理ページ）から編集・コミットできます。手で site-data.json を直してもOK */
+let HOME, DOWNLOADS, DESIGN_BASE, DESIGN, ART_NEW, CRAFT_NEW, ART, CRAFT, APPS, MADE, CG3D, GIFT_IMG, GIFT, VIDEOS, MUSIC_URL, COMIC_SEC, COMIC, WORK, EVENTS, EVENT_FLYERS, AWARDS;
+const DATA_KEYS = ['HOME','DOWNLOADS','DESIGN_BASE','DESIGN','ART_NEW','CRAFT_NEW','ART','CRAFT','APPS','MADE','CG3D','GIFT_IMG','GIFT','VIDEOS','MUSIC_URL','COMIC_SEC','COMIC','WORK','EVENTS','EVENT_FLYERS','AWARDS'];
+const applyData = d => { [HOME, DOWNLOADS, DESIGN_BASE, DESIGN, ART_NEW, CRAFT_NEW, ART, CRAFT, APPS, MADE, CG3D, GIFT_IMG, GIFT, VIDEOS, MUSIC_URL, COMIC_SEC, COMIC, WORK, EVENTS, EVENT_FLYERS, AWARDS] = DATA_KEYS.map(k => d[k]); };
 const TERMS_URL = '#terms';
 
 /* キャラクターのデータは characters.json（groups / characters）に入っています */
@@ -249,79 +217,6 @@ const cdate = c => { const m = /^(\d{2,4})\s*\/\s*(\d+)\s*\/\s*(\d+)/.exec(c.cre
 const hgt = c => { const m = /(\d+(?:\.\d+)?)/.exec(c.height||''); return m ? +m[1] : 0; };
 const bd = c => { const m = /(\d+)\s*[\/月-]\s*(\d+)/.exec(c.birthday||''); return m ? +m[1]*100 + +m[2] : 0; };
 
-const DESIGN_BASE = 9;                          // 元のWixサイトから移した最初の枚数（この並びは固定）
-const DESIGN = 10;                              // 「デザインのみ」の枚数 → images/character/design01…（0のうちは未設定表示）
-const ART_NEW = ['art26'];                    // 新しい絵はここに足すと一番上に出ます（images/gallery/art26.jpg …）
-const CRAFT_NEW = ['craft14','craft15','craft16'];   // 新しい工作はここに足すと一番上に出ます（images/gallery/craft14.jpg …）
-const ART = 25, CRAFT = 13;                   // images/gallery/art01…, craft01…
-const APPS = [  /* プロフィールサイトの「WEB APPS」に載っているアプリ。u はリンク先 */
-  ['クソ俳句同好会','匿名でクソ俳句を詠もう！','https://sazyoudnrk.github.io/shitty-haiku-club/'],
-  ['Color Cage','ランダムカラーパレットでお絵描き！','https://sazyoudnrk.github.io/color-cage/'],
-  ['Acrylayer（開発中）','多層アクリル印刷シミュレータ','https://sazyoudnrk.github.io/Acrylayer/'],
-  ['Fruitopia（開発中）','ビルドで高得点！フルーツ3マッチパズル','https://sazyoudnrk.github.io/Fruitopia/'],
-  ['STICKER LAB（開発中）','ステッカーデジタルシミュレータ','https://sazyoudnrk.github.io/imagistick-lab/']
-];
-const MADE = [
-  {img:'made-utau',t:'UTAU MYCOE',d:'注寝ととと（UTAU）／注夜とと（MYCOE）　喋るし歌うよ',u:'https://nanashie.wixsite.com/sazyouutau'},
-  {img:'made-vroid',t:'VRoid',d:'Vroid',u:'https://hub.vroid.com/characters/7727200837242838157/models/6460593563660743426'},
-  {img:'made-mmd',t:'MMDモデル',d:'ゆゆゆのMMD　調整の余地アリ',u:'https://drive.google.com/file/d/1Qq5j1th4TA3wGAp9Y4zZIF_FITUA5SX3/view?usp=sharing'},
-  {img:'made-picrew',t:'picrew',d:'着せ替えさせるやつです。2019ごろに作成したため出来は良くない',u:'https://picrew.me/image_maker/19046'}
-];
-/* 動画・音楽の埋め込み（TODO: YouTube等のIDを入れる）例 ['タイトル','動画ID'] */
-const CG3D = [  /* 3DCG作品：img は images/gallery/ 内のファイル名（拡張子なし）、u はリンク（無ければ省略可） */
-  /* {img:'cg01', t:'タイトル', d:'説明', u:'https://…'} */
-  {img:'cg06',t:''},{img:'cg04',t:''},{img:'cg05',t:''},{img:'cg03',t:''},{img:'cg01',t:''},{img:'cg02',t:''}
-];
-/* 動画：yt は YouTube の動画ID（watch?v= の後ろ11文字）、x は X(Twitter) の投稿URL。IDが空のものは「準備中」表示 */
-// いただいた絵（Xの投稿URL。消したいときはこの行を消す）
-// いただいた絵（画像：images/gallery/ に置いたファイル名・新しいものを先頭に）
-const GIFT_IMG = [['gift01','Ji_logg','https://x.com/11ses_logg']];   // [ファイル名, 作者名, 作者のXなど]
-const GIFT = [
-  'https://x.com/5392maru/status/1674792828667559939',
-  'https://x.com/peronoid0925/status/2081397120037425227',
-  'https://x.com/wani_____ni/status/2113558122820477352',
-  'https://x.com/mo_ma_ma_ma/status/2107476686287913285',
-  'https://x.com/ippnzn_/status/2109371253392052244',
-  'https://x.com/ippnzn_/status/2104238919462298108',
-  'https://x.com/11ses_logg/status/1684412315846971392',
-  'https://x.com/hadukinainai/status/1669295696799989760',
-  'https://x.com/sloqr/status/1304752855136399360'
-];
-const VIDEOS = {
-  original: [{t:'黎明脳/IA',yt:'jeLzF_K7AUA'},{t:'君の席/注寝ととと-UTAUオリジナル曲＆音源配布',yt:'rxbhb6tHXXo'},{t:'えんえん/可不【オリジナル曲】',yt:'ujW48ZPr4sI'},{t:'bgm',yt:'F06fFl3unLE'},{t:'まよいみち',x:'https://x.com/kazyou_dnrk/status/1895915125921759286'}],
-  cover: [{t:'【UTAU Cover】イガク//注寝ととと',yt:'34NxAIFQ2Sw'},{t:'【UTAU Cover】±0//注寝ととと ほたび',yt:'_F4A_x7GHeQ'}],
-  misc: [{t:'【手描き】創作キャラでビターチョコデコレーション',yt:''},{t:'0001 0160',yt:''},{t:'【創作キャラMMD】ダンスロボットダンス',yt:''},{t:'【UTAUカバー】夜に駆ける',yt:''},{t:'ロマンスの神様20220711',yt:''},{t:'210507',yt:''},{t:'被検体',yt:''}],
-  cg3d: [{t:'なけなしのシルバーウィーク使って作った動画',x:'https://x.com/kazyou_dnrk/status/2102702413971124407'}]
-};
-const MUSIC_URL = 'https://soundcloud.com/sazyoudenryoku';
-
-/* 漫画タブ内の切り替えタブ。images/comic/<id>01.jpg … を置いて枚数を n に入れる（新しい番号ほど上に表示）。落書きを足すときは {id:'rakugaki', t:'落書き', n:枚数} を追加 */
-const COMIC_SEC = [
-  {id:'sozo',     t:'創作キャラ',     n:22},
-  {id:'lbd',      t:'LoopBackDream', n:6}
-];
-const COMIC = [
-  ['2291（PIXIV）','昔出した同人誌','https://www.pixiv.net/artworks/119176563']
-];
-
-/* 依頼で描いたもの（GALLERY の WORK タブ）：images/gallery/work01… を置いて {img:'work01',t:'タイトル',d:'説明',u:'リンク(任意)'} を追加 */
-const WORK = [
-  {t:'Nemurimachi様　ショコラトル　絵・アニメーション',d:'2025年2月',yt:'2xsn9yGyXus'},
-  {img:'work01',t:'玄武みちる様　卒業配信　サムネイル',d:'2022年12月'},
-  {img:'work02',t:'SLASH様 PRイラスト',d:'2022年10月',u:'https://twitter.com/sazyou_dnrk/status/1585604269956558848'}
-];
-/* イベント：予定は upcoming、参加履歴は past に ['日付','イベント名','内容'] を追加 */
-const EVENTS = { upcoming: [['2027年3月14日','COMITIA159']], past: [
-  ['2026年12月13日','COMITIA158'],['2026年6月7日','COMITIA156'],['2026年4月5日','みんなのステッカーフェス2026 in spring（みんなのステッカー屋さん）'],['2026年1月25日','関西コミティア75'],['2025年9月7日','COMITIA153'],['2024年11月17日','COMITIA150'],['2024年8月18日','COMITIA149'],['2023年12月3日','COMITIA146'],['2023年5月5日','COMITIA144'],['2023年2月19日','COMITIA143'],['2022年2月20日','COMITIA139'],['2020年2月9日','COMITIA131（爆発うどん名義・初参加）']
-], flyers: [] };
-/* 受賞記録（フッターの「受賞歴」から開く隠しページ）：['年月','賞名・内容'] */
-const AWARDS = [
-  ['2021年6月','ワコム塗りコン','裕さん賞','https://tablet.wacom.co.jp/article/nuricon-2021-result','award01'],
-  ['2021年6月','レッツ！ワンドロゴールデンウィーク!!　4/30（金）','','https://medibang.com/page/f/goldenOneHourDrawing01/','award02'],
-  ['2019年4月','pixiv Sketch × COPIC AWARDイラコン','優秀賞','https://sketch.pixiv.net/specials/%E3%82%B3%E3%83%94%E3%83%83%E3%82%AF%E3%82%A2%E3%83%AF%E3%83%BC%E3%83%89','award03'],
-  ['2018年4-5月','デジタル塗り絵コンテスト『塗りマス！』第四回','佳作','https://www.clip-studio.com/clip_site/mypage/newsdetail?publish=201804&f=2018041701','award04'],
-  ['2017年12月','某交流会イラストコンテスト','最優秀賞','','award05']
-];
 
 const ABOUT = {
   facts: [
@@ -778,10 +673,14 @@ const VIEWS = {
     ${body}`;
   },
   event: () => {
-    const row = ([d,t,x]) => `<div class="box">${d?'<strong>'+d+'</strong>　':''}${t}${x?'<br><span style="color:var(--sub)">'+x+'</span>':''}</div>`;
+    const W = ['日','月','火','水','木','金','土'], today = new Date(); today.setHours(0,0,0,0);
+    const all = (EVENTS||[]).map(e => ({...e, _d: new Date(e.date + 'T00:00:00')}));
+    const jd = e => isNaN(e._d) ? esc(e.date||'') : `${e._d.getFullYear()}年${e._d.getMonth()+1}月${e._d.getDate()}日（${W[e._d.getDay()]}）`;
+    const row = e => { const sub = [e.venue, e.space, e.note].filter(Boolean).map(esc).join('　'); return `<div class="box"><strong>${jd(e)}</strong>　${esc(e.title)}${sub?'<br><span style="color:var(--sub)">'+sub+'</span>':''}</div>`; };
+    const up = all.filter(e => !(e._d < today)).sort((a,b) => a._d - b._d), past = all.filter(e => e._d < today).sort((a,b) => b._d - a._d);
     return `${head('EVENT','イベントの参加予定と参加記録')}
-    <h2>参加予定</h2>${EVENTS.upcoming.length?EVENTS.upcoming.map(row).join(''):'<div class="box" style="color:var(--sub)">（現在予定はありません）</div>'}
-    <h2>参加記録</h2>${EVENTS.past.map(row).join('')}${EVENTS.flyers.length?`<div class="grid zoom">${EVENTS.flyers.map(n=>IMG('event',n)).join('')}</div>`:''}`;
+    <h2>参加予定</h2>${up.length?up.map(row).join(''):'<div class="box" style="color:var(--sub)">（現在予定はありません）</div>'}
+    <h2>参加記録</h2>${past.map(row).join('')}${(EVENT_FLYERS||[]).length?`<div class="grid zoom">${EVENT_FLYERS.map(n=>IMG('event',n)).join('')}</div>`:''}`;
   },
   about: () => `
     ${head('ABOUT')}<dl class="facts">${ABOUT.facts.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
@@ -804,6 +703,7 @@ const VIEWS = {
 
 let SUB = '', SUB2 = '', LAST = '';
 function route(to) {
+  if (!HOME) return;                                       // site-data.json 読み込み前
   const [id, sub, sub2] = (to || location.hash.slice(1) || 'home').split('/');
   SUB = sub || ''; SUB2 = sub2 || '';
   LAST = (to || location.hash.slice(1) || 'home');
@@ -840,8 +740,9 @@ function prefetchNext(key) {
   (window.requestIdleCallback || (f => setTimeout(f, 1200)))(step, {timeout: 3000});
 }
 addEventListener('hashchange', () => { if (location.hash.slice(1) !== LAST) route(); });
-route();
-fetch('characters.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw 0; return r.json(); })
+fetch('site-data.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { applyData(d); route(); })
+  .catch(() => { $('#main').innerHTML = '<div class="box">site-data.json を読み込めませんでした。index.html と同じ場所に site-data.json があるか確認してください。</div>'; })
+  .then(() => fetch('characters.json', {cache: 'no-cache'})).then(r => { if (!r.ok) throw 0; return r.json(); })
   .then(d => { d.characters = d.characters.filter(c => !c.hidden); CH = d; route.keep = true; route(LAST); route.keep = false; })
   .catch(() => { CHERR = true; route.keep = true; route(LAST); route.keep = false; });
 

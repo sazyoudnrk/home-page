@@ -1,0 +1,508 @@
+{
+ "_about": "サイトの中身データ。admin.html から編集できます（手で直してもOK）",
+ "HOME": {
+  "top": [
+   "top1",
+   "top2",
+   "top3"
+  ],
+  "about": "砂上電力の大体のコンテンツが載っているwebサイト",
+  "links": [
+   [
+    "ギャラリー",
+    "#gallery"
+   ],
+   [
+    "キャラクター",
+    "#character"
+   ],
+   [
+    "skeb",
+    "https://skeb.jp/@sazyou_dnrk"
+   ],
+   [
+    "クソ俳句同好会に入ろう",
+    "https://x.com/i/communities/1595752674171162625/about"
+   ],
+   [
+    "BOOTH",
+    "https://sazyoudenryoku.booth.pm/"
+   ],
+   [
+    "プロフィールサイト",
+    "https://sazyoudnrk.github.io/profile/"
+   ]
+  ],
+  "log": [
+   [
+    "26/10/28",
+    "お絵描き機能の追加"
+   ],
+   [
+    "26/10/25",
+    "デルカ、フィラネイユの追加"
+   ],
+   [
+    "26/10/24",
+    "サイトの造りを変更しました。旧サイトは<a href=\"https://nanashie.wixsite.com/sazyou\" target=\"_blank\" rel=\"noopener\">こちら</a>。<br>あと、次のコミティアに当選しました！<br>カウンターの追加、世界観の追加、ギャラリーの構造見直し、リンクの整理、aboutの更新"
+   ],
+   [
+    "25/05/03",
+    "URLの見直し、スマホ版のレイアウト崩れ、リンク切れの解消。テストしきれてないので不備があるかも。気が付いたらマシュマロへ。直します。"
+   ],
+   [
+    "25/04/30",
+    "久々に更新。すべてのページを更新、追加、削除。サイトの画像容量の関係で古い絵と漫画を削除。pixivにまとめ直すことを検討中。新しい創作キャラのページ追加。contactページ更新。"
+   ],
+   [
+    "23/01/21",
+    "noteを作りました"
+   ],
+   [
+    "22/12/19",
+    "work 追加"
+   ],
+   [
+    "22/10/28",
+    "少々更新。サイトの細かな修正だけ"
+   ],
+   [
+    "22/09/29",
+    "UTAUのDL先を記載し忘れていました。MYCOEIROINKも作ったので砂上天獄で配布します。"
+   ],
+   [
+    "22/09/28",
+    "ギャラリーのコンテンツ差し替え。主に動画など"
+   ],
+   [
+    "22/08/23",
+    "細かな修正。世界観の追記。キャラクターページの画像の削除"
+   ],
+   [
+    "22/08/21",
+    "TRPGをやらせていただいて嬉しかったので探索者のページを作りました。"
+   ],
+   [
+    "22/05/05",
+    "イベント参加記録とCONTACTページを更新。suzuriのリンク追加。BLOG→ABOUTに変更し整理。"
+   ],
+   [
+    "22/03/28",
+    "サンクラに音楽を投げました"
+   ],
+   [
+    "21/12/12",
+    "コミティア出ます"
+   ]
+  ]
+ },
+ "DOWNLOADS": [
+  {
+   "img": "dl-mmd",
+   "t": "MMDモデル",
+   "d": "踊る3D　pmx形式",
+   "l": [
+    [
+     "リンク",
+     "https://drive.google.com/drive/folders/1cbzTjooetluhdnm_QOA1q_7p0aAVKPtE?usp=sharing"
+    ],
+    [
+     "プレビュー（YouTube）",
+     "https://www.youtube.com/watch?v=lU8e8-WyCCc"
+    ]
+   ]
+  },
+  {
+   "img": "dl-vroid",
+   "t": "VRoid",
+   "d": "幅広く利用可能　vrm形式",
+   "l": [
+    [
+     "リンク＆プレビュー",
+     "https://hub.vroid.com/users/26307709"
+    ]
+   ]
+  },
+  {
+   "img": "dl-mc",
+   "t": "マイクラスキン",
+   "d": "創作キャラのマイクラスキン",
+   "l": [
+    [
+     "リンク",
+     "https://drive.google.com/drive/folders/1mTeCl1b0tELd1-9j_5r5RUzwezheWhUC?usp=sharing"
+    ]
+   ]
+  },
+  {
+   "img": "dl-karaoke",
+   "t": "カラオケ音源",
+   "d": "誰か歌ってくれるかと思って",
+   "l": [
+    [
+     "リンク",
+     "https://drive.google.com/drive/folders/11OCcpkoJ5etcGZjEz3keEBk05l1Hi6TF?usp=sharing"
+    ]
+   ]
+  },
+  {
+   "img": "dl-utau",
+   "t": "UTAU　MYCOE",
+   "d": "歌うし喋るよ　サイト内を一読してください",
+   "l": [
+    [
+     "砂上天獄",
+     "https://nanashie.wixsite.com/sazyouutau"
+    ]
+   ]
+  }
+ ],
+ "DESIGN_BASE": 9,
+ "DESIGN": 10,
+ "ART_NEW": [
+  "art26"
+ ],
+ "CRAFT_NEW": [
+  "craft14",
+  "craft15",
+  "craft16"
+ ],
+ "ART": 25,
+ "CRAFT": 13,
+ "APPS": [
+  [
+   "クソ俳句同好会",
+   "匿名でクソ俳句を詠もう！",
+   "https://sazyoudnrk.github.io/shitty-haiku-club/"
+  ],
+  [
+   "Color Cage",
+   "ランダムカラーパレットでお絵描き！",
+   "https://sazyoudnrk.github.io/color-cage/"
+  ],
+  [
+   "Acrylayer（開発中）",
+   "多層アクリル印刷シミュレータ",
+   "https://sazyoudnrk.github.io/Acrylayer/"
+  ],
+  [
+   "Fruitopia（開発中）",
+   "ビルドで高得点！フルーツ3マッチパズル",
+   "https://sazyoudnrk.github.io/Fruitopia/"
+  ],
+  [
+   "STICKER LAB（開発中）",
+   "ステッカーデジタルシミュレータ",
+   "https://sazyoudnrk.github.io/imagistick-lab/"
+  ]
+ ],
+ "MADE": [
+  {
+   "img": "made-utau",
+   "t": "UTAU MYCOE",
+   "d": "注寝ととと（UTAU）／注夜とと（MYCOE）　喋るし歌うよ",
+   "u": "https://nanashie.wixsite.com/sazyouutau"
+  },
+  {
+   "img": "made-vroid",
+   "t": "VRoid",
+   "d": "Vroid",
+   "u": "https://hub.vroid.com/characters/7727200837242838157/models/6460593563660743426"
+  },
+  {
+   "img": "made-mmd",
+   "t": "MMDモデル",
+   "d": "ゆゆゆのMMD　調整の余地アリ",
+   "u": "https://drive.google.com/file/d/1Qq5j1th4TA3wGAp9Y4zZIF_FITUA5SX3/view?usp=sharing"
+  },
+  {
+   "img": "made-picrew",
+   "t": "picrew",
+   "d": "着せ替えさせるやつです。2019ごろに作成したため出来は良くない",
+   "u": "https://picrew.me/image_maker/19046"
+  }
+ ],
+ "CG3D": [
+  {
+   "img": "cg06",
+   "t": ""
+  },
+  {
+   "img": "cg04",
+   "t": ""
+  },
+  {
+   "img": "cg05",
+   "t": ""
+  },
+  {
+   "img": "cg03",
+   "t": ""
+  },
+  {
+   "img": "cg01",
+   "t": ""
+  },
+  {
+   "img": "cg02",
+   "t": ""
+  }
+ ],
+ "GIFT_IMG": [
+  [
+   "gift01",
+   "Ji_logg",
+   "https://x.com/11ses_logg"
+  ]
+ ],
+ "GIFT": [
+  "https://x.com/5392maru/status/1674792828667559939",
+  "https://x.com/peronoid0925/status/2081397120037425227",
+  "https://x.com/wani_____ni/status/2113558122820477352",
+  "https://x.com/mo_ma_ma_ma/status/2107476686287913285",
+  "https://x.com/ippnzn_/status/2109371253392052244",
+  "https://x.com/ippnzn_/status/2104238919462298108",
+  "https://x.com/11ses_logg/status/1684412315846971392",
+  "https://x.com/hadukinainai/status/1669295696799989760",
+  "https://x.com/sloqr/status/1304752855136399360"
+ ],
+ "VIDEOS": {
+  "original": [
+   {
+    "t": "黎明脳/IA",
+    "yt": "jeLzF_K7AUA"
+   },
+   {
+    "t": "君の席/注寝ととと-UTAUオリジナル曲＆音源配布",
+    "yt": "rxbhb6tHXXo"
+   },
+   {
+    "t": "えんえん/可不【オリジナル曲】",
+    "yt": "ujW48ZPr4sI"
+   },
+   {
+    "t": "bgm",
+    "yt": "F06fFl3unLE"
+   },
+   {
+    "t": "まよいみち",
+    "x": "https://x.com/kazyou_dnrk/status/1895915125921759286"
+   }
+  ],
+  "cover": [
+   {
+    "t": "【UTAU Cover】イガク//注寝ととと",
+    "yt": "34NxAIFQ2Sw"
+   },
+   {
+    "t": "【UTAU Cover】±0//注寝ととと ほたび",
+    "yt": "_F4A_x7GHeQ"
+   }
+  ],
+  "misc": [
+   {
+    "t": "【手描き】創作キャラでビターチョコデコレーション",
+    "yt": ""
+   },
+   {
+    "t": "0001 0160",
+    "yt": ""
+   },
+   {
+    "t": "【創作キャラMMD】ダンスロボットダンス",
+    "yt": ""
+   },
+   {
+    "t": "【UTAUカバー】夜に駆ける",
+    "yt": ""
+   },
+   {
+    "t": "ロマンスの神様20220711",
+    "yt": ""
+   },
+   {
+    "t": "210507",
+    "yt": ""
+   },
+   {
+    "t": "被検体",
+    "yt": ""
+   }
+  ],
+  "cg3d": [
+   {
+    "t": "なけなしのシルバーウィーク使って作った動画",
+    "x": "https://x.com/kazyou_dnrk/status/2102702413971124407"
+   }
+  ]
+ },
+ "MUSIC_URL": "https://soundcloud.com/sazyoudenryoku",
+ "COMIC_SEC": [
+  {
+   "id": "sozo",
+   "t": "創作キャラ",
+   "n": 22
+  },
+  {
+   "id": "lbd",
+   "t": "LoopBackDream",
+   "n": 6
+  }
+ ],
+ "COMIC": [
+  [
+   "2291（PIXIV）",
+   "昔出した同人誌",
+   "https://www.pixiv.net/artworks/119176563"
+  ]
+ ],
+ "WORK": [
+  {
+   "t": "Nemurimachi様　ショコラトル　絵・アニメーション",
+   "d": "2025年2月",
+   "yt": "2xsn9yGyXus"
+  },
+  {
+   "img": "work01",
+   "t": "玄武みちる様　卒業配信　サムネイル",
+   "d": "2022年12月"
+  },
+  {
+   "img": "work02",
+   "t": "SLASH様 PRイラスト",
+   "d": "2022年10月",
+   "u": "https://twitter.com/sazyou_dnrk/status/1585604269956558848"
+  }
+ ],
+ "EVENTS": [
+  {
+   "date": "2027-03-14",
+   "title": "COMITIA159",
+   "venue": "東京ビッグサイト 西1・2・3・4ホール",
+   "space": "",
+   "note": ""
+  },
+  {
+   "date": "2026-12-13",
+   "title": "COMITIA158",
+   "venue": "東京ビッグサイト 東1・2・3・7・8ホール",
+   "space": "",
+   "note": ""
+  },
+  {
+   "date": "2026-06-07",
+   "title": "COMITIA156",
+   "venue": "",
+   "space": "",
+   "note": ""
+  },
+  {
+   "date": "2026-04-05",
+   "title": "みんなのステッカーフェス2026 in spring（みんなのステッカー屋さん）",
+   "venue": "",
+   "space": "",
+   "note": ""
+  },
+  {
+   "date": "2026-01-25",
+   "title": "関西コミティア75",
+   "venue": "",
+   "space": "",
+   "note": ""
+  },
+  {
+   "date": "2025-09-07",
+   "title": "COMITIA153",
+   "venue": "",
+   "space": "",
+   "note": ""
+  },
+  {
+   "date": "2024-11-17",
+   "title": "COMITIA150",
+   "venue": "",
+   "space": "",
+   "note": ""
+  },
+  {
+   "date": "2024-08-18",
+   "title": "COMITIA149",
+   "venue": "",
+   "space": "",
+   "note": ""
+  },
+  {
+   "date": "2023-12-03",
+   "title": "COMITIA146",
+   "venue": "",
+   "space": "",
+   "note": ""
+  },
+  {
+   "date": "2023-05-05",
+   "title": "COMITIA144",
+   "venue": "",
+   "space": "",
+   "note": ""
+  },
+  {
+   "date": "2023-02-19",
+   "title": "COMITIA143",
+   "venue": "",
+   "space": "",
+   "note": ""
+  },
+  {
+   "date": "2022-02-20",
+   "title": "COMITIA139",
+   "venue": "",
+   "space": "",
+   "note": ""
+  },
+  {
+   "date": "2020-02-09",
+   "title": "COMITIA131（爆発うどん名義・初参加）",
+   "venue": "",
+   "space": "",
+   "note": ""
+  }
+ ],
+ "AWARDS": [
+  [
+   "2021年6月",
+   "ワコム塗りコン",
+   "裕さん賞",
+   "https://tablet.wacom.co.jp/article/nuricon-2021-result",
+   "award01"
+  ],
+  [
+   "2021年6月",
+   "レッツ！ワンドロゴールデンウィーク!!　4/30（金）",
+   "",
+   "https://medibang.com/page/f/goldenOneHourDrawing01/",
+   "award02"
+  ],
+  [
+   "2019年4月",
+   "pixiv Sketch × COPIC AWARDイラコン",
+   "優秀賞",
+   "https://sketch.pixiv.net/specials/%E3%82%B3%E3%83%94%E3%83%83%E3%82%AF%E3%82%A2%E3%83%AF%E3%83%BC%E3%83%89",
+   "award03"
+  ],
+  [
+   "2018年4-5月",
+   "デジタル塗り絵コンテスト『塗りマス！』第四回",
+   "佳作",
+   "https://www.clip-studio.com/clip_site/mypage/newsdetail?publish=201804&f=2018041701",
+   "award04"
+  ],
+  [
+   "2017年12月",
+   "某交流会イラストコンテスト",
+   "最優秀賞",
+   "",
+   "award05"
+  ]
+ ],
+ "EVENT_FLYERS": []
+}
