@@ -264,7 +264,7 @@ function listEditor(arr, fields, file, opt={}){
 /* ===================================================================
    各タブ
    =================================================================== */
-const TABS = [['event','イベント'],['char','キャラ'],['comic','漫画'],['gallery','ギャラリー'],['log','更新記録'],['prof','プロフィール'],['json','JSON直接'],['setup','接続設定']];
+const TABS = [['event','イベント'],['char','キャラ'],['comic','漫画'],['gallery','ギャラリー'],['log','更新記録'],['price','料金表'],['prof','プロフィール'],['json','JSON直接'],['setup','接続設定']];
 const VIEW = {};
 
 /* ---------- イベント ---------- */
@@ -439,6 +439,21 @@ VIEW.log = () => {
     h('p',{class:'note'},'HTMLタグも使えます。上にあるほど新しい記録です。'),
     h('button',{class:'btn main', onclick:()=>{ L.unshift([logDate(), '']); mark(SD); render(); }},'＋ 記録を追加'),
     listEditor(L, [{k:0,t:'日付',w:'0 0 110px'},{k:1,t:'内容',type:'textarea'}], SD)];
+};
+
+/* ---------- 料金表 ---------- */
+VIEW.price = () => {
+  const SD = TEXT_FILES.site, P = S.data.PRICE || (S.data.PRICE = {lead:'', items:[], notes:[]});
+  const lead = h('input',{type:'text', value:P.lead||''}); lead.oninput = () => { P.lead = lead.value; mark(SD); };
+  return [h('h2',{},'料金表（ホームページの PRICE）'),
+    h('label',{class:'f'}, h('span',{},'ページ上部の一言'), lead),
+    h('h3',{},'料金'),
+    h('button',{class:'btn s main', onclick:()=>{ P.items.push({t:'', p:'', d:''}); mark(SD); render(); }},'＋ 項目を追加'),
+    listEditor(P.items, [{k:'t',t:'項目'},{k:'p',t:'金額',w:'0 0 120px'},{k:'d',t:'補足（任意）'}], SD),
+    h('h3',{},'説明'),
+    h('p',{class:'note'},'見出しと本文のセット。本文は改行がそのまま段落になります。'),
+    h('button',{class:'btn s main', onclick:()=>{ P.notes.push({h:'', p:''}); mark(SD); render(); }},'＋ 説明を追加'),
+    listEditor(P.notes, [{k:'h',t:'見出し'},{k:'p',t:'本文',type:'textarea'}], SD)];
 };
 
 /* ---------- プロフィールサイト ---------- */

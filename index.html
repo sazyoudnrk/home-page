@@ -64,6 +64,7 @@ h3{font-size:17px;margin:20px 0 4px}
 .vidx a{overflow-wrap:anywhere}.vidx{min-width:0}.vidx .twitter-tweet{margin:0!important}
 .counter{margin:14px 0 6px;text-align:left;font-size:13px;color:var(--sub)}
 .counter b{display:inline-block;margin:6px 4px;padding:4px 12px;background:#e8e8ec;color:#444;font:700 24px/1.2 "Courier New",monospace;letter-spacing:.14em;border:2px inset #c4c4cc;border-radius:3px}
+.ptable{width:100%;border-collapse:collapse;margin:8px 0 20px}.ptable th,.ptable td{padding:14px 8px;border-bottom:1px solid var(--line);vertical-align:top}.ptable th{text-align:left;font-weight:700}.ptable th small{display:block;font-weight:400;font-size:13px;color:var(--sub);margin-top:3px}.ptable td{text-align:right;white-space:nowrap;font-weight:700;font-size:18px}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:8px 0 20px}.facts dt{color:var(--sub)}.facts dd{margin:0}
 .tl{margin:12px 0 8px;min-height:60px}
 /* キャラクターのタブ（グループごとの色） */
@@ -195,13 +196,13 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--link);outline-offse
 /* ============ データ（ここだけ編集すれば更新できます） ============ */
 const IMGV = '20261029b';                     // 画像を差し替えたらこの値を変える（ブラウザのキャッシュ対策）
 const EXTS = ['jpg','png','webp'];           // 画像の拡張子を順に試す
-const PAGES = [['home','HOME'],['download','DOWNLOAD'],['character','CHARACTER'],['gallery','GALLERY'],['oekaki','OEKAKI'],['event','EVENT'],['about','ABOUT'],['contact','CONTACT・LINK']];
+const PAGES = [['home','HOME'],['download','DOWNLOAD'],['character','CHARACTER'],['gallery','GALLERY'],['oekaki','OEKAKI'],['event','EVENT'],['about','ABOUT'],['price','PRICE'],['contact','CONTACT・LINK']];
 
 /* 中身のデータ（更新記録・イベント・ギャラリー・漫画など）は site-data.json にあります。
    admin.html（管理ページ）から編集・コミットできます。手で site-data.json を直してもOK */
-let HOME, DOWNLOADS, DESIGN_BASE, DESIGN, ART_NEW, CRAFT_NEW, ART, CRAFT, APPS, MADE, CG3D, GIFT_IMG, GIFT, VIDEOS, MUSIC_URL, COMIC_SEC, COMIC, WORK, EVENTS, EVENT_FLYERS, AWARDS;
-const DATA_KEYS = ['HOME','DOWNLOADS','DESIGN_BASE','DESIGN','ART_NEW','CRAFT_NEW','ART','CRAFT','APPS','MADE','CG3D','GIFT_IMG','GIFT','VIDEOS','MUSIC_URL','COMIC_SEC','COMIC','WORK','EVENTS','EVENT_FLYERS','AWARDS'];
-const applyData = d => { [HOME, DOWNLOADS, DESIGN_BASE, DESIGN, ART_NEW, CRAFT_NEW, ART, CRAFT, APPS, MADE, CG3D, GIFT_IMG, GIFT, VIDEOS, MUSIC_URL, COMIC_SEC, COMIC, WORK, EVENTS, EVENT_FLYERS, AWARDS] = DATA_KEYS.map(k => d[k]); };
+let HOME, DOWNLOADS, DESIGN_BASE, DESIGN, ART_NEW, CRAFT_NEW, ART, CRAFT, APPS, MADE, CG3D, GIFT_IMG, GIFT, VIDEOS, MUSIC_URL, COMIC_SEC, COMIC, WORK, EVENTS, EVENT_FLYERS, AWARDS, PRICE;
+const DATA_KEYS = ['HOME','DOWNLOADS','DESIGN_BASE','DESIGN','ART_NEW','CRAFT_NEW','ART','CRAFT','APPS','MADE','CG3D','GIFT_IMG','GIFT','VIDEOS','MUSIC_URL','COMIC_SEC','COMIC','WORK','EVENTS','EVENT_FLYERS','AWARDS','PRICE'];
+const applyData = d => { [HOME, DOWNLOADS, DESIGN_BASE, DESIGN, ART_NEW, CRAFT_NEW, ART, CRAFT, APPS, MADE, CG3D, GIFT_IMG, GIFT, VIDEOS, MUSIC_URL, COMIC_SEC, COMIC, WORK, EVENTS, EVENT_FLYERS, AWARDS, PRICE] = DATA_KEYS.map(k => d[k]); };
 const TERMS_URL = '#terms';
 
 /* キャラクターのデータは characters.json（groups / characters）に入っています */
@@ -235,7 +236,7 @@ const ABOUT = {
 
 
 const CONTACT = {
-  price: ['料金表', '' /* 料金表のURL（または '#price' などの内部ページ）が決まったらここに */],
+  price: ['料金表', '#price'],
   mail: ['メール','まめに見ているつもりですが、連絡が遅い場合XのDMへ催促をお願いいたします','sazyoden●gmail.com'],
   groups: [
     ['ショップ・コミッション',[
@@ -684,6 +685,14 @@ const VIEWS = {
     ${head('ABOUT')}<dl class="facts">${ABOUT.facts.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
     <h2>自己紹介</h2>
     ${ABOUT.intro.map(t=>`<p>${t}</p>`).join('')}`,
+  price: () => { const P = PRICE || {items:[], notes:[]};
+    const para = t => String(t||'').split('\n').map(x => `<p>${esc(x)}</p>`).join('');
+    return `${head('PRICE', esc(P.lead||''))}
+    <table class="ptable">${(P.items||[]).map(x => `<tr><th>${esc(x.t)}${x.d?`<small>${esc(x.d)}</small>`:''}</th><td>${esc(x.p)}</td></tr>`).join('')}</table>
+    ${(P.notes||[]).map(n => `${n.h?`<h2>${esc(n.h)}</h2>`:''}${para(n.p)}`).join('')}
+    <h2>ご依頼・お問い合わせ</h2>
+    <div class="crow"><a class="btn" href="#" id="mailbtn">${CONTACT.mail[0]}</a><p>${CONTACT.mail[1]}<br><strong>${CONTACT.mail[2]}</strong><br>${A('依頼実績はこちら','#gallery/work')}</p></div>
+    <div class="crow">${A('skeb','https://skeb.jp/@sazyou_dnrk','btn')}<p>有償でデジタルイラストのリクエストを受け付けています。</p></div>`; },
   contact: () => {
     const G = Object.fromEntries(CONTACT.groups.map((g,i)=>[['shop','works','sns','other'][i],g]));
     const T = ['works','sns','other'];
