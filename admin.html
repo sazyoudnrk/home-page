@@ -456,7 +456,7 @@ VIEW.price = () => {
     listEditor(P.notes, [{k:'h',t:'見出し'},{k:'p',t:'本文',type:'textarea'},{k:'tpl',t:'コピーできるテンプレート（任意）',type:'textarea',opt:true},{k:'prices',t:'ここに料金表を出す',type:'checkbox'}], SD, {img: n => {
       const ta = h('textarea',{value:(n.btns||[]).map(b => b.t + ' | ' + b.u).join('\n'), style:'min-height:60px'});
       ta.oninput = () => { const L = ta.value.split('\n').map(x => x.split('|').map(y => y.trim())).filter(x => x[0] && x[1]).map(([t,u]) => ({t, u})); if (L.length) n.btns = L; else delete n.btns; mark(SD); };
-      return h('label',{class:'f', style:'flex:1 1 100%'}, h('span',{},'ボタン（1行に「文字 | URL」。URLを mail にするとメールが開く）'), ta); }})];
+      return h('label',{class:'f', style:'flex:1 1 100%'}, h('span',{},'ボタン（1行に「文字 | URL」。URLを mail にするとメール、scroll:見出し にするとその見出しへ移動）'), ta); }})];
 };
 
 /* ---------- プロフィールサイト ---------- */
