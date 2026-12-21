@@ -118,6 +118,7 @@ function thumb(path, tools, tag){
 /* ---------- GitHub API ---------- */
 async function gh(path, opt={}, repo=S.cfg.repo){
   const r = await fetch(`https://api.github.com/repos/${S.cfg.owner}/${repo}${path}`, {
+    cache:'no-store',                                              // GitHub API は60秒キャッシュされるので、毎回最新を読む
     ...opt, headers:{ 'Authorization':'Bearer '+S.cfg.token, 'Accept':'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28', ...(opt.body?{'Content-Type':'application/json'}:{}) }
   });
   if (!r.ok) { let m = ''; try { m = (await r.json()).message; } catch(_){} throw new Error(`GitHub ${r.status}: ${m}`); }
