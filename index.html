@@ -64,6 +64,7 @@ h3{font-size:17px;margin:20px 0 4px}
 .vidx a{overflow-wrap:anywhere}.vidx{min-width:0}.vidx .twitter-tweet{margin:0!important}
 .counter{margin:14px 0 6px;text-align:left;font-size:13px;color:var(--sub)}
 .counter b{display:inline-block;margin:6px 4px;padding:4px 12px;background:#e8e8ec;color:#444;font:700 24px/1.2 "Courier New",monospace;letter-spacing:.14em;border:2px inset #c4c4cc;border-radius:3px}
+.pex{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 20px}.pex figure{margin:0}.pex img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block;cursor:zoom-in}.pex figcaption{font-size:12px;color:var(--sub);margin-top:4px;line-height:1.4}
 .pgate{background:#f3f8fc;border:2px solid #cfe3f2;border-radius:14px;padding:4px 16px 8px;margin:18px 0}.pgate h2{margin-top:14px}
 .psteps{counter-reset:st;list-style:none;padding:0;margin:10px 0 20px}.psteps li{counter-increment:st;position:relative;padding:10px 0 10px 44px;border-left:2px solid var(--line);margin-left:15px}.psteps li:last-child{border-left-color:transparent}
 .psteps li::before{content:counter(st);position:absolute;left:-16px;top:6px;width:30px;height:30px;border-radius:50%;background:var(--btn);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
@@ -722,7 +723,7 @@ const VIEWS = {
     <h2>ご依頼の流れ</h2>${steps(P.flow)}
     <h2>ご依頼の種類</h2><p class="lead">気になるものを押すと、詳しい内容とテンプレートが見られます。</p>
     <div class="pcards">${types.map(x => `<a class="pcard" href="#price/${x.id}"><span class="pt">${esc(x.t)}</span><span class="pp">${esc(x.p)}</span>${x.short?`<small>${esc(x.short)}</small>`:''}</a>`).join('')}</div>
-    ${(P.notes||[]).map(n => `${n.h?`<h2>${esc(n.h)}</h2>`:''}${para(n.p)}`).join('')}
+    ${(P.notes||[]).map(n => `${n.h?`<h2>${esc(n.h)}</h2>`:''}${para(n.p)}${(n.imgs||[]).length?`<div class="pex zoom">${n.imgs.map(x => `<figure>${IMG('price', x.img, esc(x.c||''))}<figcaption>${esc(x.c||'')}</figcaption></figure>`).join('')}</div>`:''}`).join('')}
     <h2>お問い合わせ</h2>
     <div class="crow"><a class="btn" href="#" id="mailbtn">${CONTACT.mail[0]}</a><p>${CONTACT.mail[1]}<br><strong>${CONTACT.mail[2]}</strong><br>${A('依頼実績はこちら','#gallery/work')}</p></div>`; },
   contact: () => {
