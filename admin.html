@@ -536,30 +536,71 @@ async function pwKey(pw, salt){
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:310000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
 }
+/* 鍵：パスワードから作る。pw を省くと今の鍵（S.key）と salt で暗号化し直す */
 async function saveVault(cfg, pw){
-  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, await pwKey(pw, salt), new TextEncoder().encode(JSON.stringify(cfg)));
+  let salt, key;
+  if (pw) { salt = crypto.getRandomValues(new Uint8Array(16)); key = await pwKey(pw, salt); }
+  else { salt = b64u(JSON.parse(localStorage.getItem(VAULT)).salt); key = S.key; }
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, new TextEncoder().encode(JSON.stringify(cfg)));
   localStorage.setItem(VAULT, JSON.stringify({salt:ub64(salt), iv:ub64(iv), ct:ub64(ct)}));
   localStorage.removeItem('admCfg'); sessionStorage.removeItem('admCfg');   // 旧版の平文保存は消す
+  S.key = key; await remember();
+}
+async function decryptWith(key){
+  const v = JSON.parse(localStorage.getItem(VAULT));
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64u(v.iv)}, key, b64u(v.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
 }
 async function openVault(pw){
-  const v = JSON.parse(localStorage.getItem(VAULT));
-  try { const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64u(v.iv)}, await pwKey(pw, b64u(v.salt)), b64u(v.ct)); return JSON.parse(new TextDecoder().decode(pt)); }
+  const key = await pwKey(pw, b64u(JSON.parse(localStorage.getItem(VAULT)).salt));
+  try { const cfg = await decryptWith(key); S.key = key; await remember(); return cfg; }
   catch (_) { throw new Error('パスワードが違います'); }
+}
+
+/* ---------- ログイン状態の保持 ----------
+   開いた鍵（取り出し不可の CryptoKey）を IndexedDB に期限付きで置き、期限内はパスワードなしで開く。
+   使うたびに期限を延長。「ロック」で消える */
+const KEEP_OPTS = [[0,'毎回パスワード'],[1,'1日'],[7,'7日'],[30,'30日'],[90,'90日']];
+const keepDays = () => { const v = localStorage.getItem('admKeep'); return v == null ? 30 : +v; };
+function idb(mode, fn){
+  return new Promise((res, rej) => {
+    const o = indexedDB.open('sazyo-admin', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('kv');
+    o.onerror = () => rej(o.error);
+    o.onsuccess = () => { const tx = o.result.transaction('kv', mode), q = fn(tx.objectStore('kv')); tx.oncomplete = () => { res(q && q.result); o.result.close(); }; tx.onerror = () => rej(tx.error); };
+  });
+}
+async function remember(){
+  try {
+    const d = keepDays();
+    if (!d || !S.key) await idb('readwrite', st => st.delete('unlock'));
+    else await idb('readwrite', st => st.put({key:S.key, exp:Date.now() + d*864e5}, 'unlock'));
+  } catch (_) {}
+}
+async function forget(){ try { await idb('readwrite', st => st.delete('unlock')); } catch (_) {} }
+async function autoUnlock(){
+  if (!hasVault() || !keepDays()) return false;
+  try {
+    const u = await idb('readonly', st => st.get('unlock'));
+    if (!u || !u.key || u.exp < Date.now()) return false;
+    S.cfg = await decryptWith(u.key); S.key = u.key; await remember();   // 期限を延長
+    return true;
+  } catch (_) { S.cfg = null; return false; }
 }
 const hasVault = () => !!localStorage.getItem(VAULT);
 
 /* ---------- ロック画面 ---------- */
 VIEW.lock = () => {
   const pw = h('input',{type:'password', autocomplete:'current-password', placeholder:'パスワード'});
-  const go = async () => { try { S.cfg = await openVault(pw.value); S.pw = pw.value; S.tab = 'event'; await loadAll(); } catch (e) { if (!S.cfg) { pw.value = ''; pw.focus(); } S.data = null; render(); toast(e.message, false); } };
+  const go = async () => { try { S.cfg = await openVault(pw.value); S.tab = 'event'; await loadAll(); } catch (e) { if (!S.cfg) { pw.value = ''; pw.focus(); } S.data = null; render(); toast(e.message, false); } };
   pw.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
   setTimeout(() => pw.focus(), 50);
   return [h('h2',{},'🔒 パスワードを入力'),
     h('div',{class:'card'}, pw, h('div',{class:'row', style:'margin-top:8px'}, h('button',{class:'btn main', onclick:go},'開く'))),
     h('details',{}, h('summary',{},'パスワードを忘れたとき'),
       h('p',{class:'note'},'この端末に保存した接続設定を消して、トークンの入力からやり直します（GitHub 側のデータは消えません）。'),
-      h('button',{class:'btn s ng', onclick:()=>{ if (confirm('この端末の保存設定を消しますか？')) { localStorage.removeItem(VAULT); render(); } }},'保存設定を消す'))];
+      h('button',{class:'btn s ng', onclick:()=>{ if (confirm('この端末の保存設定を消しますか？')) { localStorage.removeItem(VAULT); forget(); render(); } }},'保存設定を消す'))];
 };
 
 /* ---------- 接続設定 ---------- */
@@ -578,6 +619,9 @@ VIEW.setup = () => {
       h('div',{class:'row'}, h('label',{class:'f'}, h('span',{},'オーナー'), ow), h('label',{class:'f'}, h('span',{},'リポジトリ'), rp), h('label',{class:'f'}, h('span',{},'ブランチ'), br)),
       h('label',{class:'f'}, h('span',{},'プロフィールサイトのリポジトリ'), pr),
       h('div',{class:'row'}, h('label',{class:'f'}, h('span',{}, first ? 'パスワード' : '新しいパスワード'), p1), h('label',{class:'f'}, h('span',{},'パスワード（確認）'), p2)),
+      (() => { const k = h('select',{style:'width:auto'}, KEEP_OPTS.map(([v,t]) => h('option',{value:v, selected:v===keepDays()}, t)));
+        k.onchange = async () => { localStorage.setItem('admKeep', k.value); await remember(); };
+        return h('div',{class:'row note'}, 'ログインを保つ期間：', k, '（最後に使ってから。右上の「ロック」でいつでも閉じられます）'); })(),
       h('div',{class:'row', style:'margin-top:8px'},
         h('button',{class:'btn main', onclick:async()=>{
           const np = p1.value;
@@ -586,10 +630,10 @@ VIEW.setup = () => {
           if (np !== p2.value) return toast('確認用のパスワードが一致しません', false);
           const cfg = { token:tok.value.trim(), owner:ow.value.trim(), repo:rp.value.trim(), branch:br.value.trim(), prof:pr.value.trim() || 'profile' };
           if (!cfg.token) return toast('トークンを入れてください', false);
-          await saveVault(cfg, np || S.pw); S.pw = np || S.pw; S.cfg = cfg;
+          await saveVault(cfg, np || null); S.cfg = cfg;
           try { await loadAll(); S.tab = 'event'; render(); toast('保存して接続しました'); } catch (e) { S.data = null; render(); toast(e.message, false); }
         }}, first ? '保存して接続' : '保存して読み込み直す'),
-        first ? null : h('button',{class:'btn ng', onclick:()=>{ if (!confirm('この端末に保存したトークンとパスワードを消しますか？')) return; localStorage.removeItem(VAULT); S.cfg = null; S.pw = null; S.data = null; render(); toast('保存設定を消しました'); }},'保存設定を消す'))),
+        first ? null : h('button',{class:'btn ng', onclick:()=>{ if (!confirm('この端末に保存したトークンとパスワードを消しますか？')) return; localStorage.removeItem(VAULT); forget(); S.cfg = null; S.key = null; S.data = null; render(); toast('保存設定を消しました'); }},'保存設定を消す'))),
     h('details',{open: !c.token}, h('summary',{},'トークンの作り方'),
       h('ol',{class:'note'},
         h('li',{},'GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token'),
@@ -663,9 +707,12 @@ addEventListener('beforeunload', e => { if (S.dirty.size || S.files.size) { e.pr
 
 $('#lockbtn').onclick = () => {
   if ((S.dirty.size || S.files.size) && !confirm('コミットしていない変更があります。ロックすると消えますがよいですか？')) return;
-  S.dirty.clear(); S.files.clear(); location.reload();
+  S.dirty.clear(); S.files.clear(); forget().then(() => location.reload());
 };
-render();
+(async () => {
+  if (await autoUnlock()) { try { await loadAll(); return; } catch (e) { S.data = null; render(); toast(e.message, false); return; } }
+  render();
+})();
 </script>
 </body>
 </html>
