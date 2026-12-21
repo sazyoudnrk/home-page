@@ -711,7 +711,7 @@ const VIEWS = {
       const mailto = `mailto:${mail}?subject=${encodeURIComponent('【イラストご依頼】' + T.t)}&body=${encodeURIComponent(tpl + '\n')}`;
       return `<p>${A('← 料金表へ戻る','#price','btn-back')}</p>
       <h1>${esc(T.t)}</h1><p class="pprice">${esc(T.p)}</p>${T.short?`<p class="lead">${esc(T.short)}</p>`:''}
-      ${(T.imgs||[]).length ? `<h2>作例</h2><div class="pex natural zoom">${T.imgs.map(m => `<figure>${IMG('price', m.img, esc(m.c||''))}${m.c?`<figcaption>${esc(m.c)}</figcaption>`:''}</figure>`).join('')}</div>` : ''}
+      ${(T.imgs||[]).length ? `<h2>作例</h2><div class="pex natural zoom" style="grid-template-columns:repeat(${Math.min(3, T.imgs.length)},1fr)">${T.imgs.map(m => `<figure>${IMG('price', m.img, esc(m.c||''))}${m.c?`<figcaption>${esc(m.c)}</figcaption>`:''}</figure>`).join('')}</div>` : ''}
       ${T.menu ? `<table class="psub">${String(T.menu).split('\n').filter(x => x.trim()).map(x => { const [n, v] = x.split('|').map(y => y.trim()); return `<tr><th>${esc(n||'')}</th><td>${esc(v||'')}</td></tr>`; }).join('')}</table>` : ''}
       ${T.body ? `<h2>内容</h2>${para(T.body)}` : `<h2>内容</h2><p>詳細はご相談ください。</p>`}
       ${T.fix ? `<h2>修正について</h2>${para(T.fix)}` : ''}
