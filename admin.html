@@ -449,7 +449,7 @@ VIEW.price = () => {
     h('label',{class:'f'}, h('span',{},'ページ上部の一言'), lead),
     h('h3',{},'料金'),
     h('button',{class:'btn s main', onclick:()=>{ P.items.push({t:'', p:'', d:''}); mark(SD); render(); }},'＋ 項目を追加'),
-    listEditor(P.items, [{k:'t',t:'項目'},{k:'p',t:'金額',w:'0 0 120px'},{k:'d',t:'補足（任意）'}], SD),
+    listEditor(P.items, [{k:'t',t:'項目'},{k:'p',t:'金額',w:'0 0 120px'},{k:'d',t:'補足（任意）',opt:true},{k:'more',t:'詳細（押すと開く。空なら開かない項目）',type:'textarea',opt:true}], SD),
     h('h3',{},'説明'),
     h('p',{class:'note'},'見出しと本文のセット。本文は改行がそのまま段落になります。「ここに料金表を出す」にチェックした説明の位置に料金表が入ります（どれにも無ければページの一番上）。'),
     h('button',{class:'btn s main', onclick:()=>{ P.notes.push({h:'', p:''}); mark(SD); render(); }},'＋ 説明を追加'),

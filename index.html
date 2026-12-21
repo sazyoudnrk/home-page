@@ -64,6 +64,12 @@ h3{font-size:17px;margin:20px 0 4px}
 .vidx a{overflow-wrap:anywhere}.vidx{min-width:0}.vidx .twitter-tweet{margin:0!important}
 .counter{margin:14px 0 6px;text-align:left;font-size:13px;color:var(--sub)}
 .counter b{display:inline-block;margin:6px 4px;padding:4px 12px;background:#e8e8ec;color:#444;font:700 24px/1.2 "Courier New",monospace;letter-spacing:.14em;border:2px inset #c4c4cc;border-radius:3px}
+.plist{margin:8px 0 20px;border-top:1px solid var(--line)}.pi{border-bottom:1px solid var(--line)}
+.pi summary,.pi .ps{display:flex;align-items:baseline;gap:10px;padding:14px 8px;list-style:none}.pi summary{cursor:pointer}.pi summary::-webkit-details-marker{display:none}
+.pi .pt{flex:1;font-weight:700}.pi .pt small{display:block;font-weight:400;font-size:13px;color:var(--sub);margin-top:3px}.pi .pp{white-space:nowrap;font-weight:700;font-size:18px}
+.pi summary::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:translateY(-3px) rotate(45deg);transition:transform .2s;align-self:center}.pi[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+.pi .ps::after{content:"";flex:none;width:8px}
+.pmore{white-space:pre-wrap;font-size:14px;line-height:1.8;padding:2px 8px 16px;color:var(--ink);word-break:break-all}
 .pbtns{display:flex;flex-direction:column;align-items:center;gap:10px;margin:16px 0}.pbtns .btn{width:100%;max-width:340px;text-align:center}
 .ptpl{white-space:pre-wrap;background:#f6f6f4;border:1px solid var(--line);border-radius:10px;padding:14px 16px;font:14px/1.8 inherit;font-family:inherit;margin:12px 0 0}
 .ptable{width:100%;border-collapse:collapse;margin:8px 0 20px}.ptable th,.ptable td{padding:14px 8px;border-bottom:1px solid var(--line);vertical-align:top}.ptable th{text-align:left;font-weight:700}.ptable th small{display:block;font-weight:400;font-size:13px;color:var(--sub);margin-top:3px}.ptable td{text-align:right;white-space:nowrap;font-weight:700;font-size:18px}
@@ -691,7 +697,9 @@ const VIEWS = {
   price: () => { const P = PRICE || {items:[], notes:[]};
     const para = t => String(t||'').split('\n').filter(x => x.trim()).map(x => `<p>${esc(x)}</p>`).join('');
     const mail = CONTACT.mail[2].replace('●','@');
-    const table = `<table class="ptable">${(P.items||[]).map(x => `<tr><th>${esc(x.t)}${x.d?`<small>${esc(x.d)}</small>`:''}</th><td>${esc(x.p)}</td></tr>`).join('')}</table>`;
+    const link = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);   // 詳細文中のURLはリンクに
+    const head1 = x => `<span class="pt">${esc(x.t)}${x.d?`<small>${esc(x.d)}</small>`:''}</span><span class="pp">${esc(x.p||'')}</span>`;
+    const table = `<div class="plist">${(P.items||[]).map(x => x.more ? `<details class="pi"><summary>${head1(x)}</summary><div class="pmore">${link(x.more)}</div></details>` : `<div class="pi"><div class="ps">${head1(x)}</div></div>`).join('')}</div>`;
     const btns = L => L && L.length ? `<div class="pbtns">${L.map(b => b.u === 'mail' ? `<a class="btn" href="#" id="mailbtn">${esc(b.t)}</a>` : /^scroll:/.test(b.u) ? `<a class="btn" href="#" data-scrollto="${esc(b.u.slice(7))}">${esc(b.t)}</a>` : A(esc(b.t), b.u, 'btn')).join('')}</div>` : '';
     const tpl = t => t ? `<pre class="ptpl" id="ptpl">${esc(t)}</pre><p style="text-align:center;margin:6px 0 0"><button type="button" class="btn sub" data-copytpl style="font-family:inherit;cursor:pointer">テンプレートをコピー</button></p>` : '';
     const notes = P.notes || [], hasTable = notes.some(n => n.prices);
