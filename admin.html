@@ -116,24 +116,24 @@ function thumb(path, tools, tag){
 }
 
 /* ---------- GitHub API ---------- */
-async function gh(path, opt={}){
-  const r = await fetch(`https://api.github.com/repos/${S.cfg.owner}/${S.cfg.repo}${path}`, {
+async function gh(path, opt={}, repo=S.cfg.repo){
+  const r = await fetch(`https://api.github.com/repos/${S.cfg.owner}/${repo}${path}`, {
     ...opt, headers:{ 'Authorization':'Bearer '+S.cfg.token, 'Accept':'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28', ...(opt.body?{'Content-Type':'application/json'}:{}) }
   });
   if (!r.ok) { let m = ''; try { m = (await r.json()).message; } catch(_){} throw new Error(`GitHub ${r.status}: ${m}`); }
   return r.status === 204 ? null : r.json();
 }
 const b64ToText = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')), c => c.charCodeAt(0)));
-async function getText(path, ref){
-  const j = await gh(`/contents/${encodeURI(path)}?ref=${encodeURIComponent(ref)}`);
+async function getText(path, ref, repo){
+  const j = await gh(`/contents/${encodeURI(path)}?ref=${encodeURIComponent(ref)}`, {}, repo);
   if (j.content) return { text: b64ToText(j.content), sha: j.sha };
-  const b = await gh(`/git/blobs/${j.sha}`);                      // 1MBを超えるファイル
+  const b = await gh(`/git/blobs/${j.sha}`, {}, repo);                      // 1MBを超えるファイル
   return { text: b64ToText(b.content), sha: j.sha };
 }
-async function headInfo(){
-  const ref = await gh(`/git/ref/heads/${encodeURIComponent(S.cfg.branch)}`);
-  const c = await gh(`/git/commits/${ref.object.sha}`);
-  const tree = await gh(`/git/trees/${c.tree.sha}?recursive=1`);
+async function headInfo(repo=S.cfg.repo, branch=S.cfg.branch){
+  const ref = await gh(`/git/ref/heads/${encodeURIComponent(branch)}`, {}, repo);
+  const c = await gh(`/git/commits/${ref.object.sha}`, {}, repo);
+  const tree = await gh(`/git/trees/${c.tree.sha}?recursive=1`, {}, repo);
   const blobs = {}; for (const t of tree.tree) if (t.type === 'blob') blobs[t.path] = t.sha;
   return { commit: ref.object.sha, tree: c.tree.sha, blobs };
 }
@@ -148,7 +148,20 @@ async function loadAll(){
   S.data.EVENTS.sort((x,y) => String(y.date).localeCompare(String(x.date)));   // 表示用に新しい順（サイト側は日付で自動整列）
   S.sha = { [TEXT_FILES.site]:a.sha, [TEXT_FILES.chars]:b.sha, [TEXT_FILES.full]:c.sha };
   S.dirty.clear(); S.files.clear(); S.loadedAt = hd.commit;
+  await loadProfile();
   bar(); render();
+}
+/* プロフィールサイト（別リポジトリ）の site.js。読めなくてもホームページの編集はできる */
+const PK = 'profile:site.js';
+async function loadProfile(){
+  S.prof = null; S.profErr = '';
+  try {
+    const repo = S.cfg.prof || 'profile', branch = (await gh('', {}, repo)).default_branch;
+    const hd = await headInfo(repo, branch), t = await getText('site.js', hd.commit, repo);
+    const i = t.text.indexOf('const SITE = '); if (i < 0) throw new Error('site.js の形式が想定と違います');
+    S.prof = { repo, branch, head: t.text.slice(0, i), site: JSON.parse(t.text.slice(i + 13).trim().replace(/;\s*$/, '')) };
+    S.sha[PK] = t.sha;
+  } catch (e) { S.profErr = e.message; }
 }
 
 /* ---------- 画像の追加 ---------- */
@@ -211,8 +224,9 @@ function listEditor(arr, fields, file, opt={}){
     const row = h('div',{class:'row'});
     for (const f of fields) {
       const v = it[f.k] ?? '';
+      if (f.type === 'checkbox') { const cb = h('input',{type:'checkbox', checked:!!v}); cb.onchange = () => { if (cb.checked) it[f.k] = true; else delete it[f.k]; mark(file); }; row.append(h('label',{class:'note', style:'flex:0 0 auto'}, cb, ' ' + f.t)); continue; }
       const inp = f.type === 'textarea' ? h('textarea',{value:v}) : h('input',{type:f.type||'text', value:v});
-      inp.addEventListener('input', () => { it[f.k] = f.type==='number' ? +inp.value : inp.value; mark(file); });
+      inp.addEventListener('input', () => { if (f.type==='number') it[f.k] = +inp.value; else if (f.opt && !inp.value) delete it[f.k]; else it[f.k] = inp.value; mark(file); });
       const lb = h('label',{class:'f'}, h('span',{}, f.t), inp); if (f.w) lb.style.flex = f.w; row.append(lb);
     }
     if (opt.img) row.append(opt.img(it, i));
@@ -228,7 +242,7 @@ function listEditor(arr, fields, file, opt={}){
 /* ===================================================================
    各タブ
    =================================================================== */
-const TABS = [['event','イベント'],['char','キャラ'],['comic','漫画'],['gallery','ギャラリー'],['log','更新記録'],['json','JSON直接'],['setup','接続設定']];
+const TABS = [['event','イベント'],['char','キャラ'],['comic','漫画'],['gallery','ギャラリー'],['log','更新記録'],['prof','プロフィール'],['json','JSON直接'],['setup','接続設定']];
 const VIEW = {};
 
 /* ---------- イベント ---------- */
@@ -405,13 +419,84 @@ VIEW.log = () => {
     listEditor(L, [{k:0,t:'日付',w:'0 0 110px'},{k:1,t:'内容',type:'textarea'}], SD)];
 };
 
+/* ---------- プロフィールサイト ---------- */
+const PTABS = [['apps','WEB APPS'],['links','他のリンク'],['icons','アイコン'],['scenes','会話'],['tako','たこたろ'],['basic','基本']];
+VIEW.prof = () => {
+  const out = [h('h2',{},'プロフィールサイト')];
+  if (!S.prof) return out.concat(h('div',{class:'msg ng'}, 'プロフィールサイトを読み込めませんでした：' + S.profErr),
+    h('p',{class:'note'},'トークンに profile リポジトリの Contents（Read and write）権限があるか、「接続設定」のリポジトリ名を確認してください。'));
+  const P = S.prof.site, k = S.profSel || 'apps';
+  out.push(h('div',{class:'row'}, PTABS.map(([id,t]) => h('button',{class:'btn s' + (id===k?' main':''), onclick:()=>{ S.profSel = id; render(); }}, t))));
+  const txt = (obj, key, label, ta) => { const x = ta ? h('textarea',{value:obj[key]||''}) : h('input',{type:'text', value:obj[key]||''}); x.addEventListener('input',()=>{ obj[key] = x.value; mark(PK); }); return h('label',{class:'f'}, h('span',{},label), x); };
+  if (k === 'apps') out.push(h('p',{class:'note'},'3列で並びます。サムネは画像のパス（例 assets/apps/xxx.png）か空欄（頭文字表示）。'),
+    h('button',{class:'btn main', onclick:()=>{ P.apps.push({label:'', note:'', url:'', thumb:''}); mark(PK); render(); }},'＋ アプリを追加'),
+    listEditor(P.apps, [{k:'label',t:'名前'},{k:'note',t:'説明'},{k:'url',t:'URL',type:'url'},{k:'thumb',t:'サムネ（任意）'}], PK));
+  if (k === 'links') {
+    P.otherLinks.forEach((cat, ci) => out.push(h('div',{class:'card new'},
+      txt(cat, 'category', 'カテゴリ名'),
+      h('div',{class:'tools'},
+        h('button',{class:'btn s', onclick:()=>{ if (move(P.otherLinks,ci,-1)) { mark(PK); render(); } }},'↑'),
+        h('button',{class:'btn s', onclick:()=>{ if (move(P.otherLinks,ci,1)) { mark(PK); render(); } }},'↓'),
+        h('button',{class:'btn s ng', onclick:()=>{ if (confirm(`カテゴリ「${cat.category}」ごと削除しますか？`)) { P.otherLinks.splice(ci,1); mark(PK); render(); } }},'カテゴリ削除')),
+      listEditor(cat.items, [{k:'label',t:'名前'},{k:'note',t:'説明'},{k:'url',t:'URL',type:'url'},{k:'badge',t:'バッジ（停止中など・任意）',opt:true}], PK),
+      h('button',{class:'btn s', onclick:()=>{ cat.items.push({label:'', note:'', url:''}); mark(PK); render(); }},'＋ リンクを追加'))));
+    out.push(h('button',{class:'btn', onclick:()=>{ P.otherLinks.push({category:'新しいカテゴリ', items:[]}); mark(PK); render(); }},'＋ カテゴリを追加'));
+  }
+  if (k === 'icons') {
+    const scenes = Object.keys(P.scenes);
+    out.push(h('p',{class:'note'},'キャラの左右に並ぶアイコン（8個くらいまでがおすすめ）。画像は assets/icon/ のパス。'),
+      h('button',{class:'btn main', onclick:()=>{ P.icons.push({id:'icon'+Date.now().toString(36), label:'', art:'', caption:false, action:{type:'link', url:''}}); mark(PK); render(); }},'＋ アイコンを追加'),
+      listEditor(P.icons, [{k:'label',t:'名前'},{k:'art',t:'画像パス'},{k:'caption',t:'名前を表示',type:'checkbox'}], PK, {img: it => {
+        const a = it.action || (it.action = {type:'link', url:''});
+        const ty = h('select',{}, h('option',{value:'scene', selected:a.type==='scene'},'会話を開く'), h('option',{value:'link', selected:a.type==='link'},'リンクへ飛ぶ'));
+        ty.onchange = () => { it.action = ty.value === 'scene' ? {type:'scene', scene:scenes[0]} : {type:'link', url:''}; mark(PK); render(); };
+        let tgt;
+        if (a.type === 'scene') { tgt = h('select',{}, scenes.map(n => h('option',{value:n, selected:n===a.scene}, n))); tgt.onchange = () => { a.scene = tgt.value; mark(PK); }; }
+        else { tgt = h('input',{type:'url', value:a.url||''}); tgt.oninput = () => { a.url = tgt.value; mark(PK); }; }
+        return h('div',{class:'row', style:'flex:1 1 100%'}, h('label',{class:'f', style:'flex:0 0 140px'}, h('span',{},'押したとき'), ty), h('label',{class:'f'}, h('span',{}, a.type==='scene'?'会話':'URL'), tgt));
+      }}));
+  }
+  if (k === 'scenes') {
+    const names = Object.keys(P.scenes); if (!P.scenes[S.sceneSel]) S.sceneSel = names[0];
+    const sel = h('select',{}, names.map(n => h('option',{value:n, selected:n===S.sceneSel}, n + '：' + String(P.scenes[n].text||'').slice(0,16))));
+    sel.onchange = () => { S.sceneSel = sel.value; render(); };
+    out.push(h('div',{class:'row'}, sel, h('button',{class:'btn s', onclick:()=>{
+      const n = (prompt('新しい会話の名前（半角英数字）')||'').trim(); if (!n) return;
+      if (!/^[A-Za-z0-9_]+$/.test(n) || P.scenes[n]) return toast('名前が不正か、もう使われています', false);
+      P.scenes[n] = {name:P.scenes[S.sceneSel]?.name || '', text:'', choices:[]}; S.sceneSel = n; mark(PK); render(); }},'＋ 会話')));
+    const sc = P.scenes[S.sceneSel];
+    if (sc) {
+      const used = names.filter(n => (P.scenes[n].choices||[]).some(c => c.scene === S.sceneSel)).concat(P.icons.filter(i => i.action?.scene === S.sceneSel).map(i => 'アイコン:' + i.label), P.character.action?.scene === S.sceneSel ? ['キャラ'] : []);
+      sc.choices = sc.choices || [];
+      out.push(h('div',{class:'card new'},
+        txt(sc, 'name', '話す人'), txt(sc, 'text', 'セリフ（改行OK）', true),
+        h('h3',{},'選択肢'),
+        h('p',{class:'note'},'「次の会話」に会話名を入れるとその会話へ、URLを入れるとリンクへ飛びます。サブは控えめな見た目のボタン。'),
+        listEditor(sc.choices, [{k:'label',t:'ボタンの文字'},{k:'scene',t:'次の会話',opt:true},{k:'url',t:'URL',type:'url',opt:true},{k:'badge',t:'バッジ',opt:true},{k:'sub',t:'サブ',type:'checkbox'}], PK),
+        h('button',{class:'btn s', onclick:()=>{ sc.choices.push({label:'', scene:''}); mark(PK); render(); }},'＋ 選択肢を追加'),
+        h('p',{class:'note'}, '使われている場所：' + (used.join('、') || 'なし')),
+        h('div',{class:'tools'}, h('button',{class:'btn s ng', onclick:()=>{
+          if (!confirm(`会話「${S.sceneSel}」を削除しますか？${used.length ? '\n※ ' + used.join('、') + ' から使われています' : ''}`)) return;
+          delete P.scenes[S.sceneSel]; S.sceneSel = ''; mark(PK); render(); }},'この会話を削除'))));
+    }
+  }
+  if (k === 'tako') {
+    const T = P.tako, lines = h('textarea',{value:(T.lines||[]).join('\n')});
+    lines.oninput = () => { T.lines = lines.value.split('\n').filter(x => x.trim()); mark(PK); };
+    out.push(h('div',{class:'card'}, txt(T, 'name', '名前'), txt(T, 'url', 'リンク'), txt(T, 'art', '画像パス'), h('label',{class:'f'}, h('span',{},'セリフ（1行に1つ）'), lines)));
+  }
+  if (k === 'basic') out.push(h('div',{class:'card'}, txt(P, 'name', 'サイト名（<b>…</b> で太字）'), txt(P, 'credit', 'クレジット')),
+    h('p',{class:'note'},'キャラのコマ画像・装飾・イベントの予備データなどは「JSON直接」タブで編集できます。イベントは「イベント」タブの内容がそのまま使われます。'));
+  return out;
+};
+
 /* ---------- JSON直接 ---------- */
 VIEW.json = () => {
-  const opts = [...Object.keys(S.data).filter(k=>k!=='_about').map(k=>['site:'+k, 'site-data.json › '+k]), ['chars:groups','characters.json › groups（グループ・曲など）'], ['chars:characters','characters.json › characters（全キャラ）']];
+  const opts = [...Object.keys(S.data).filter(k=>k!=='_about').map(k=>['site:'+k, 'site-data.json › '+k]), ['chars:groups','characters.json › groups（グループ・曲など）'], ['chars:characters','characters.json › characters（全キャラ）'], ...(S.prof ? Object.keys(S.prof.site).map(k=>['prof:'+k, 'プロフィール site.js › '+k]) : [])];
   if (!S.jsonSel) S.jsonSel = opts[0][0];
   const sel = h('select',{}, opts.map(([v,t]) => h('option',{value:v, selected:v===S.jsonSel}, t)));
   sel.onchange = () => { S.jsonSel = sel.value; render(); };
-  const [f, key] = S.jsonSel.split(':'), obj = f === 'site' ? S.data : S.chars, file = f === 'site' ? TEXT_FILES.site : TEXT_FILES.chars;
+  const [f, key] = S.jsonSel.split(':'), obj = f === 'site' ? S.data : f === 'prof' ? S.prof.site : S.chars, file = f === 'site' ? TEXT_FILES.site : f === 'prof' ? PK : TEXT_FILES.chars;
   const ta = h('textarea',{class:'code', spellcheck:'false', value: JSON.stringify(obj[key], null, 2)});
   const st = h('div',{class:'note'},'');
   return [h('h2',{},'JSON を直接編集'),
@@ -463,12 +548,14 @@ VIEW.setup = () => {
   const c = S.cfg || old || {...DEF, token:''};
   const tok = h('input',{type:'password', value:c.token||'', autocomplete:'off', placeholder:'github_pat_…'});
   const ow = h('input',{type:'text', value:c.owner}), rp = h('input',{type:'text', value:c.repo}), br = h('input',{type:'text', value:c.branch||'', placeholder:'空なら既定のブランチ'});
+  const pr = h('input',{type:'text', value:c.prof||'profile'});
   const p1 = h('input',{type:'password', autocomplete:'new-password', placeholder: first ? '' : '変えないときは空のまま'}), p2 = h('input',{type:'password', autocomplete:'new-password'});
   return [h('h2',{}, first ? '初期設定' : '接続設定'),
     first ? h('p',{class:'note'},'トークンとパスワードを設定します。トークンはパスワードで暗号化してこの端末に保存され、次からはパスワードだけで開けます。') : null,
     h('div',{class:'card'},
       h('label',{class:'f'}, h('span',{},'アクセストークン'), tok),
       h('div',{class:'row'}, h('label',{class:'f'}, h('span',{},'オーナー'), ow), h('label',{class:'f'}, h('span',{},'リポジトリ'), rp), h('label',{class:'f'}, h('span',{},'ブランチ'), br)),
+      h('label',{class:'f'}, h('span',{},'プロフィールサイトのリポジトリ'), pr),
       h('div',{class:'row'}, h('label',{class:'f'}, h('span',{}, first ? 'パスワード' : '新しいパスワード'), p1), h('label',{class:'f'}, h('span',{},'パスワード（確認）'), p2)),
       h('div',{class:'row', style:'margin-top:8px'},
         h('button',{class:'btn main', onclick:async()=>{
@@ -476,7 +563,7 @@ VIEW.setup = () => {
           if (first && !np) return toast('パスワードを入れてください', false);
           if (np && np.length < 6) return toast('パスワードは6文字以上にしてください', false);
           if (np !== p2.value) return toast('確認用のパスワードが一致しません', false);
-          const cfg = { token:tok.value.trim(), owner:ow.value.trim(), repo:rp.value.trim(), branch:br.value.trim() };
+          const cfg = { token:tok.value.trim(), owner:ow.value.trim(), repo:rp.value.trim(), branch:br.value.trim(), prof:pr.value.trim() || 'profile' };
           if (!cfg.token) return toast('トークンを入れてください', false);
           await saveVault(cfg, np || S.pw); S.pw = np || S.pw; S.cfg = cfg;
           try { await loadAll(); S.tab = 'event'; render(); toast('保存して接続しました'); } catch (e) { S.data = null; render(); toast(e.message, false); }
@@ -485,7 +572,7 @@ VIEW.setup = () => {
     h('details',{open: !c.token}, h('summary',{},'トークンの作り方'),
       h('ol',{class:'note'},
         h('li',{},'GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token'),
-        h('li',{},'Repository access：Only select repositories → home-page だけ選ぶ'),
+        h('li',{},'Repository access：Only select repositories → home-page と profile を選ぶ'),
         h('li',{},'Permissions → Repository permissions → Contents を「Read and write」'),
         h('li',{},'有効期限は短め（90日など）がおすすめ。作ったトークンをここに貼る')),
       h('p',{class:'note'},'トークンはパスワードで暗号化してこのブラウザの中にだけ保存され、GitHub 以外には送られません。パスワードは保存されません。'))];
@@ -504,35 +591,49 @@ function bar(){
   const n = S.dirty.size + [...S.files.values()].filter(f=>!f.thumb).length;
   $('#bar').classList.toggle('hide', !n);
   const imgs = [...S.files.entries()].filter(([,f])=>!f.thumb).map(([p])=>p.replace(/^images\//,''));
-  $('#barst').textContent = `未コミット：${[...S.dirty].join('・')}${imgs.length ? ` ／ 画像 ${imgs.length} 枚（${imgs.join(', ')}）` : ''}`;
+  $('#barst').textContent = `未コミット：${[...S.dirty].map(k=>k===PK?'プロフィール(site.js)':k).join('・')}${imgs.length ? ` ／ 画像 ${imgs.length} 枚（${imgs.join(', ')}）` : ''}`;
 }
 function serialize(path){
   if (path === TEXT_FILES.site) return JSON.stringify(S.data, null, 1) + '\n';
   if (path === TEXT_FILES.chars) return JSON.stringify(S.chars, null, 2);
+  if (path === PK) return S.prof.head + 'const SITE = ' + JSON.stringify(S.prof.site, null, 2) + ';\n';
   if (path === TEXT_FILES.full) return '{\n' + Object.entries(S.full).map(([k,v]) => JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n') + '\n}';
+}
+/* 1つのリポジトリへまとめて1コミット。texts: [{key, path}]、bins: Map(path -> {b64}) */
+async function commitTo(repo, branch, texts, bins, msg){
+  const hd = await headInfo(repo, branch);
+  for (const t of texts) if (hd.blobs[t.path] !== S.sha[t.key])        // 読み込み後に他で更新されていないか
+    throw new Error(`${repo}/${t.path} が読み込み後に別の場所で更新されています。上書きを避けるため中止しました。「接続設定」から読み込み直してから、もう一度変更してください。`);
+  for (const p of bins.keys()) if (hd.blobs[p]) throw new Error(`${p} はもう存在します（上書きしません）`);
+  const tree = [], newSha = {};
+  for (const [p, f] of bins) { const b = await gh('/git/blobs', {method:'POST', body:JSON.stringify({content:f.b64, encoding:'base64'})}, repo); tree.push({path:p, mode:'100644', type:'blob', sha:b.sha}); }
+  for (const t of texts) { const b = await gh('/git/blobs', {method:'POST', body:JSON.stringify({content:serialize(t.key), encoding:'utf-8'})}, repo); tree.push({path:t.path, mode:'100644', type:'blob', sha:b.sha}); newSha[t.key] = b.sha; }
+  const tr = await gh('/git/trees', {method:'POST', body:JSON.stringify({base_tree:hd.tree, tree})}, repo);
+  const c = await gh('/git/commits', {method:'POST', body:JSON.stringify({message:msg, tree:tr.sha, parents:[hd.commit]})}, repo);
+  await gh(`/git/refs/heads/${encodeURIComponent(branch)}`, {method:'PATCH', body:JSON.stringify({sha:c.sha, force:false})}, repo);
+  Object.assign(S.sha, newSha);
 }
 async function commit(){
   const btn = $('#commit'); btn.disabled = true; btn.textContent = '送信中…';
+  const done = [];
   try {
     const msgIn = $('#cmsg').value.trim();
-    const auto = [...S.dirty].concat([...S.files.keys()].filter(p=>!S.files.get(p).thumb)).map(p=>p.replace(/^images\//,'')).join(', ');
-    const msg = msgIn || ('管理ページから更新: ' + auto).slice(0, 200);
     if ($('#addlog').checked && msgIn) { S.data.HOME.log.unshift([logDate(), msgIn]); S.dirty.add(TEXT_FILES.site); }
-    const hd = await headInfo();
-    for (const p of S.dirty) if (hd.blobs[p] !== S.sha[p])               // 読み込み後に他で更新されていないか
-      throw new Error(`${p} が読み込み後に別の場所で更新されています。上書きを避けるため中止しました。「接続設定」から読み込み直してから、もう一度変更してください。`);
-    for (const p of S.files.keys()) if (hd.blobs[p]) throw new Error(`${p} はもう存在します（上書きしません）`);
-    const tree = [];
-    for (const [p, f] of S.files) { const b = await gh('/git/blobs', {method:'POST', body:JSON.stringify({content:f.b64, encoding:'base64'})}); tree.push({path:p, mode:'100644', type:'blob', sha:b.sha}); }
-    const newSha = {};
-    for (const p of S.dirty) { const b = await gh('/git/blobs', {method:'POST', body:JSON.stringify({content:serialize(p), encoding:'utf-8'})}); tree.push({path:p, mode:'100644', type:'blob', sha:b.sha}); newSha[p] = b.sha; }
-    const t = await gh('/git/trees', {method:'POST', body:JSON.stringify({base_tree:hd.tree, tree})});
-    const c = await gh('/git/commits', {method:'POST', body:JSON.stringify({message:msg, tree:t.sha, parents:[hd.commit]})});
-    await gh(`/git/refs/heads/${encodeURIComponent(S.cfg.branch)}`, {method:'PATCH', body:JSON.stringify({sha:c.sha, force:false})});
-    Object.assign(S.sha, newSha); for (const p of S.files.keys()) S.paths.add(p);
-    S.dirty.clear(); S.files.clear(); $('#cmsg').value = ''; $('#addlog').checked = false;
-    bar(); render(); toast('コミットしました。サイトへの反映には1〜2分かかります。');
-  } catch (e) { toast(e.message, false); }
+    const home = [...S.dirty].filter(k => k !== PK);
+    if (home.length || S.files.size) {
+      const auto = home.concat([...S.files.keys()].filter(p=>!S.files.get(p).thumb)).map(p=>p.replace(/^images\//,'')).join(', ');
+      await commitTo(S.cfg.repo, S.cfg.branch, home.map(k => ({key:k, path:k})), S.files, msgIn || ('管理ページから更新: ' + auto).slice(0, 200));
+      for (const p of S.files.keys()) S.paths.add(p);
+      home.forEach(k => S.dirty.delete(k)); S.files.clear(); done.push('ホームページ');
+    }
+    if (S.dirty.has(PK)) {
+      S.prof.site.events = JSON.parse(JSON.stringify(S.data.EVENTS));     // 予備のイベント一覧も最新に
+      await commitTo(S.prof.repo, S.prof.branch, [{key:PK, path:'site.js'}], new Map(), msgIn || '管理ページから更新: site.js');
+      S.dirty.delete(PK); done.push('プロフィールサイト');
+    }
+    $('#cmsg').value = ''; $('#addlog').checked = false;
+    bar(); render(); toast(`${done.join('と')}にコミットしました。サイトへの反映には1〜2分かかります。`);
+  } catch (e) { bar(); render(); toast((done.length ? done.join('と') + 'はコミット済み。' : '') + e.message, false); }
   btn.disabled = false; btn.textContent = 'コミット';
 }
 $('#commit').onclick = commit;
